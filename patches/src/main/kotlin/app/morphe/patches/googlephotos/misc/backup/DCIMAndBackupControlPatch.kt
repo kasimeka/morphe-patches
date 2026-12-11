@@ -42,10 +42,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val dcimAndBackupControlPatch = bytecodePatch(
-    name = "DCIM & backup folder control",
-    description = "Prevents Camera/DCIM folders from auto-backing up unless enabled, restores independent " +
-        "Camera folder backup controls & upload status badges, and optionally adds the 'Upload photos only' " +
-        "toggle inside Morphe Settings.",
+    name = "Backup folder control",
+    description = "Stops Camera/DCIM from auto-backing up unless enabled, restores per-folder backup toggles and upload badges, and optionally adds the 'Upload photos only' toggle.",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)

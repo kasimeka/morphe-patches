@@ -27,12 +27,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val creationDownloaderPatch = bytecodePatch(
-    name = "Restore Made for You & creation downloads",
-    description = "Restores the Made for You carousel in the Create tab and enables local saving " +
-        "of Creations and Stories without cloud upload.",
-    default = true,
+    description = "Restores the Made for You carousel and saves Creations and Stories locally without cloud upload.",
 ) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
     dependsOn(settingsPatch)
 
     execute {

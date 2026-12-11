@@ -21,12 +21,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val settingsPatch = bytecodePatch(
-    name = "Morphe settings",
-    description = "Adds the in-app Morphe Settings hub inside Google Photos Settings, " +
-        "including diagnostics, session logs, and shared settings screens for other Morphe patches.",
-    default = true,
+    description = "Adds the in-app Morphe Settings hub inside Google Photos Settings.",
 ) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
     dependsOn(
         sharedExtensionPatch,
         resourceMappingPatch,

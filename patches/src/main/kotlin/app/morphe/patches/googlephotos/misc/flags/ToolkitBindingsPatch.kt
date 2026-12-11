@@ -43,8 +43,8 @@ private fun Method.methodRefs(): Sequence<MethodReference> =
  */
 @Suppress("unused")
 val toolkitBindingsPatch = bytecodePatch(
-    name = "Google Photos toolkit",
-    description = "Adds Free up Google storage and Find duplicates to Morphe settings.",
+    name = "Storage toolkit",
+    description = "Adds Free up Google storage (Safe Offload), Find duplicates, and the resumable export queue to Morphe settings.",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)

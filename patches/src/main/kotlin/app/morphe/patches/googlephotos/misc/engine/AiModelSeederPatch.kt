@@ -2,7 +2,6 @@ package app.morphe.patches.googlephotos.misc.engine
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.googlephotos.misc.features.ByteSizeFeatureFactoryFingerprint
 import app.morphe.patches.googlephotos.misc.flags.settingsPatch
@@ -22,28 +21,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val aiModelSeederPatch = bytecodePatch(
-    name = "Auto-download AI models",
-    description = "Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools " +
-        "work without Play Store MDD waits. Leave off for stock on-demand downloads, or enable with " +
-        "bypass mode for manual control in Morphe Settings.",
-    default = false,
+    description = "Auto-downloads Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools work without Play Store MDD waits, with a toggle and manager inside Morphe Settings.",
 ) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
     dependsOn(settingsPatch)
 
-    val bypassAutoDownloadOption = booleanOption(
-        key = "bypass-auto-download",
-        default = false,
-        title = "Bypass auto-download (manual only)",
-        description = "Skip automatic background downloads and ModelDownloadManager overrides on startup, " +
-            "keeping AI & ML Model Manager available in Morphe Settings for manual installs.",
-    )
-
     execute {
-        val bypassAutoDownload = bypassAutoDownloadOption.value == true
         mutableClassDefBy("Lapp/morphe/extension/shared/patches/PhotosModelSeeder;").apply {
             methods.firstOrNull { it.name == "isBypassAutoDownload" }
-                ?.returnEarly(bypassAutoDownload)
+                ?.returnEarly(false)
         }
         // 1. Model Readiness Gates
         HomeActivityOnCreateFingerprint.method.addInstructions(
@@ -53,7 +38,7 @@ val aiModelSeederPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val clinit = if (!bypassAutoDownload) ModelDownloadManagerClinitFingerprint.methodOrNull else null
+        val clinit = ModelDownloadManagerClinitFingerprint.methodOrNull
         if (clinit != null) {
             val classDef = mutableClassDefBy(clinit.definingClass)
 

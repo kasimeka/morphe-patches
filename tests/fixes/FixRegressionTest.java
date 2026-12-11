@@ -505,7 +505,6 @@ public final class FixRegressionTest {
                 "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/PhotosOnlyBackupFilter.kt",
                 "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/PhotosTimelineFilter.kt",
                 "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/PhotosModelSeeder.kt",
-                "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/StoryFontResolver.kt",
                 "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/FloatingTabBarHelper.kt",
                 "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/GmsCoreSupportPatch.kt",
         };
@@ -544,18 +543,10 @@ public final class FixRegressionTest {
 
     private static void testStoryFontsAndAvatarsBounded(Path repoDir) throws IOException {
         String ext = "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/";
-        String fontPatch = Files.readString(repoDir.resolve(
-                "patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/engine/StoryFontsAndMemoriesPatch.kt"),
-                StandardCharsets.UTF_8);
-        String fonts = readAll(repoDir, ext + "StoryFontResolver.kt", ext + "storyfonts/FontStore.kt");
-        check(!fontPatch.contains("ensureFontsAsync") && !fontPatch.contains("HomeActivityOnCreateFingerprint"),
-                "Story fonts must not be fetched from a HomeActivity startup hook");
-        check(!fonts.contains("FONTS.") && fonts.contains("FontCatalog.byFileName("),
-                "Story fonts must be downloaded one at a time when a story asks, not as a whole catalogue");
         String avatars = readAll(repoDir, ext + "avatar/AvatarStore.kt", ext + "avatar/AvatarDownload.kt");
-        check(fonts.contains("LruCache<String, ByteArray>") && avatars.contains("LruCache<String, Bitmap>")
+        check(avatars.contains("LruCache<String, Bitmap>")
                         && !avatars.contains("ConcurrentHashMap<String, Bitmap>"),
-                "Font bytes and avatar bitmaps must sit in bounded LruCaches");
+                "Avatar bitmaps must sit in bounded LruCache");
         check(!avatars.contains("RING_") && !avatars.contains("Paint.Style.STROKE"),
                 "Avatars are masked to a circle without a drawn ring");
     }
@@ -766,9 +757,6 @@ public final class FixRegressionTest {
         String[] sharedFiles = {
                 "phenotype/com.google.android.apps.photos.phenotype.xml",
                 "phenotype/phenotype_account_file.xml",
-                "fonts/Google_Sans_Text-Bold.ttf",
-                "fonts/Google_Sans_Text-Medium.ttf",
-                "fonts/Google_Sans_Text-Regular.ttf",
         };
         Path resBase = repoDir.resolve("patches/src/main/resources/app/morphe/patches/googlephotos");
         Path assetBase = repoDir.resolve("extensions/shared/library/src/main/assets");

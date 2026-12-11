@@ -8,9 +8,8 @@ import app.morphe.util.setExtensionIsPatchIncluded
 
 @Suppress("unused")
 val phenotypeFlagsPatch = bytecodePatch(
-    name = "Phenotype flag manager",
-    description = "Enables the in-app Phenotype Flag Manager, curated feature flag presets " +
-        "(Ultra Pixel, Modern UI, Editor), and automatic curated flag overrides on startup.",
+    name = "Feature flags",
+    description = "Adds the in-app Phenotype flag manager and curated presets (Ultra Pixel, Modern UI, Editor).",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)

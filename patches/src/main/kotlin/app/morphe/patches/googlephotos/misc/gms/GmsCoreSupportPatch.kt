@@ -7,6 +7,7 @@ package app.morphe.patches.googlephotos.misc.gms
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patches.googlephotos.misc.engine.aiModelSeederPatch
 import app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch
 import app.morphe.patches.googlephotos.misc.gms.Constants.MORPHE_PHOTOS_PACKAGE_NAME
 import app.morphe.patches.googlephotos.misc.gms.Constants.PHOTOS_PACKAGE_NAME
@@ -74,6 +75,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
 
     dependsOn(
         deviceComplianceCheckPatch,
+        aiModelSeederPatch,
     )
 
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
@@ -240,25 +242,6 @@ private fun gmsCoreSupportResourcePatch() =
                 val stream = object {}.javaClass.classLoader.getResourceAsStream("app/morphe/patches/googlephotos/phenotype/$name")
                 if (stream != null) {
                     val target = this["assets/phenotype/$name", false]
-                    target.parentFile?.mkdirs()
-                    stream.use { input ->
-                        target.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                }
-            }
-
-            // Bundle authentic Google Sans font assets into APK assets
-            val fontAssets = listOf(
-                "Google_Sans_Text-Bold.ttf",
-                "Google_Sans_Text-Medium.ttf",
-                "Google_Sans_Text-Regular.ttf",
-            )
-            for (name in fontAssets) {
-                val stream = object {}.javaClass.classLoader.getResourceAsStream("app/morphe/patches/googlephotos/fonts/$name")
-                if (stream != null) {
-                    val target = this["assets/fonts/$name", false]
                     target.parentFile?.mkdirs()
                     stream.use { input ->
                         target.outputStream().use { output ->

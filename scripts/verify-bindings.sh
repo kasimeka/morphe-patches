@@ -53,7 +53,6 @@ REQUIRED_BINDINGS=(
     "Bound LocalCreationDownloader MFY & URI symbols"
     "Bound InCameraFolderFeature"
     "Guarded CreateItemButtonText"
-    "Bound StoryFontResolver"
     "Bound Toolkit symbols dynamically"
     "Bound Settings menu item"
     "Applied: GmsCore support"

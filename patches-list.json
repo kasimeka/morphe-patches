@@ -30,9 +30,9 @@
       "options": []
     },
     {
-      "name": "Auto-download AI models",
-      "description": "Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools work without Play Store MDD waits. Leave off for stock on-demand downloads, or enable with bypass mode for manual control in Morphe Settings.",
-      "default": false,
+      "name": "Backup folder control",
+      "description": "Stops Camera/DCIM from auto-backing up unless enabled, restores per-folder backup toggles and upload badges, and optionally adds the 'Upload photos only' toggle.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -56,13 +56,17 @@
       ],
       "options": [
         {
-          "key": "bypass-auto-download",
-          "title": "Bypass auto-download (manual only)",
-          "description": "Skip automatic background downloads and ModelDownloadManager overrides on startup, keeping AI & ML Model Manager available in Morphe Settings for manual installs.",
+          "key": "photos-only-backup",
+          "title": "Upload photos only control",
+          "description": "Controls whether automatic backup skips videos. Default keeps stock backup (photos + videos) while exposing the 'Upload photos only' toggle inside Morphe Settings.",
           "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
+          "type": "kotlin.String",
+          "default": "toggle-off",
+          "values": {
+            "In Morphe Settings (OFF by default)": "toggle-off",
+            "In Morphe Settings (ON by default)": "toggle-on",
+            "Disabled (Stock)": "disabled"
+          }
         }
       ]
     },
@@ -113,47 +117,6 @@
       ]
     },
     {
-      "name": "DCIM & backup folder control",
-      "description": "Prevents Camera/DCIM folders from auto-backing up unless enabled, restores independent Camera folder backup controls & upload status badges, and optionally adds the 'Upload photos only' toggle inside Morphe Settings.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "photos-only-backup",
-          "title": "Upload photos only control",
-          "description": "Controls whether automatic backup skips videos. Default keeps stock backup (photos + videos) while exposing the 'Upload photos only' toggle inside Morphe Settings.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "toggle-off",
-          "values": {
-            "In Morphe Settings (OFF by default)": "toggle-off",
-            "In Morphe Settings (ON by default)": "toggle-on",
-            "Disabled (Stock)": "disabled"
-          }
-        }
-      ]
-    },
-    {
       "name": "Enable Premium",
       "description": "Enables app features locked behind the subscription paywall. The Premium Plus tier needs the exact recommended Busuu version and is more prone to failure.",
       "default": true,
@@ -190,6 +153,43 @@
             "Premium": "PREMIUM",
             "Premium Plus": "PREMIUM_PLUS"
           }
+        }
+      ]
+    },
+    {
+      "name": "Feature flags",
+      "description": "Adds the in-app Phenotype flag manager and curated presets (Ultra Pixel, Modern UI, Editor).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FC3F3C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.0.1032258758",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "apply-curated-presets",
+          "title": "Apply curated flag presets on startup",
+          "description": "Automatically enables curated UI, AI Search, and Editor flag bundles on startup. Turn off to keep stock flags until applied manually in Morphe Settings -> Curated Flag Presets.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -276,168 +276,8 @@
       ]
     },
     {
-      "name": "Google Photos toolkit",
-      "description": "Adds Free up Google storage and Find duplicates to Morphe settings.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Morphe settings",
-      "description": "Adds the in-app Morphe Settings hub inside Google Photos Settings, including diagnostics, session logs, and shared settings screens for other Morphe patches.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Phenotype flag manager",
-      "description": "Enables the in-app Phenotype Flag Manager, curated feature flag presets (Ultra Pixel, Modern UI, Editor), and automatic curated flag overrides on startup.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "apply-curated-presets",
-          "title": "Apply curated flag presets on startup",
-          "description": "Automatically enables curated UI, AI Search, and Editor flag bundles on startup. Turn off to keep stock flags until applied manually in Morphe Settings -> Curated Flag Presets.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Restore Made for You & creation downloads",
-      "description": "Restores the Made for You carousel in the Create tab and enables local saving of Creations and Stories without cloud upload.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Spoof features",
-      "description": "Spoofs a Pixel XL / Pixel 5 device identity for unlimited Google Photos backup, includes Exynos video encoder compatibility fixes, and works standalone with Auto profile selection.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "default-profile",
-          "title": "Default backup profile",
-          "description": "Select the default spoofing profile used by Google Photos when Morphe Settings is omitted or unchanged.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "auto",
-          "values": {
-            "Auto (Follows backup quality)": "auto",
-            "Pixel XL (Original quality)": "pixel-xl",
-            "Pixel 5 (Storage saver)": "pixel-5",
-            "Original device (Disabled)": "original"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Story fonts & Memory carousel",
-      "description": "Fetches Google Sans story fonts on demand for Skottie rendering and enables the organic scrapbook Memory carousel styling and typography.",
+      "name": "Storage toolkit",
+      "description": "Adds Free up Google storage (Safe Offload), Find duplicates, and the resumable export queue to Morphe settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -488,6 +328,48 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Unlimited backup",
+      "description": "Spoofs a Pixel XL / Pixel 5 device identity for unlimited Google Photos backup, includes Exynos video encoder fixes, and saves Made for You creations locally so they do not burn cloud quota.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FC3F3C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.3.0.1032258758",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "default-profile",
+          "title": "Default backup profile",
+          "description": "Select the default spoofing profile used by Google Photos when Morphe Settings is omitted or unchanged.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (Follows backup quality)": "auto",
+            "Pixel XL (Original quality)": "pixel-xl",
+            "Pixel 5 (Storage saver)": "pixel-5",
+            "Original device (Disabled)": "original"
+          }
+        }
+      ]
     }
   ]
 }

@@ -231,9 +231,6 @@ object PhotosModelSeeder {
     private fun seed(context: Context) {
         val files = ModelFiles(context)
         files.purgeGpuModels()
-        if (StoryFontResolver.isPatchIncluded()) {
-            StoryFontResolver.ensureFontsAsync(context)
-        }
         val installed = files.installedCount(catalog)
         if (autoDownload(context) == AutoDownload.PAUSED) {
             Logger.printInfo { "PhotosModelSeeder: Auto-download is off; skipping model download." }

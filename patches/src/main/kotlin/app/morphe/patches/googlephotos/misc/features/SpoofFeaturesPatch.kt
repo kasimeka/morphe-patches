@@ -5,6 +5,7 @@
  */
 package app.morphe.patches.googlephotos.misc.features
 
+import app.morphe.patches.googlephotos.misc.backup.creationDownloaderPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.all.misc.transformation.transformInstructionsPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -54,9 +55,9 @@ private val SYSTEM_PROPERTY_OVERRIDES = mapOf(
 
 @Suppress("unused")
 val spoofFeaturesPatch = bytecodePatch(
-    name = "Spoof features",
+    name = "Unlimited backup",
     description = "Spoofs a Pixel XL / Pixel 5 device identity for unlimited Google Photos backup, " +
-        "includes Exynos video encoder compatibility fixes, and works standalone with Auto profile selection.",
+        "includes Exynos video encoder fixes, and saves Made for You creations locally so they do not burn cloud quota.",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
@@ -77,6 +78,7 @@ val spoofFeaturesPatch = bytecodePatch(
 
     dependsOn(
         spoofBuildInfoPatch,
+        creationDownloaderPatch,
         app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch,
         resourceMappingPatch,
         transformInstructionsPatch(

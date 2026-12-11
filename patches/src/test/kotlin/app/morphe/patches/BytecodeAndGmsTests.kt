@@ -11,7 +11,6 @@ import app.morphe.patches.googlephotos.misc.backup.creationDownloaderPatch
 import app.morphe.patches.googlephotos.misc.backup.dcimAndBackupControlPatch
 import app.morphe.patches.googlephotos.misc.backup.timelineFilterPatch
 import app.morphe.patches.googlephotos.misc.engine.aiModelSeederPatch
-import app.morphe.patches.googlephotos.misc.engine.storyFontsAndMemoriesPatch
 import app.morphe.patches.googlephotos.misc.features.pixelXlBuildInfo
 import app.morphe.patches.googlephotos.misc.features.spoofFeaturesPatch
 import app.morphe.patches.googlephotos.misc.flags.floatingTabBarPatch
@@ -347,34 +346,34 @@ class BytecodeAndGmsTests {
             gmsCoreSupportPatch,
             amoledDarkThemePatch,
             customBrandingPatch,
-            settingsPatch,
             phenotypeFlagsPatch,
             floatingTabBarPatch,
             dcimAndBackupControlPatch,
             timelineFilterPatch,
-            creationDownloaderPatch,
-            aiModelSeederPatch,
-            storyFontsAndMemoriesPatch,
             spoofFeaturesPatch,
             toolkitBindingsPatch,
         )
-        assertEquals(13, patches.size)
-        assertEquals(13, patches.map { it.name }.toSet().size)
+        assertEquals(9, patches.size)
+        assertEquals(9, patches.map { it.name }.toSet().size)
 
-        // Every patch defaults to true except opt-in Custom branding and Auto-download AI models
+        // Internal plumbing patches are unnamed and pulled in via dependencies
+        assertNull(settingsPatch.name)
+        assertNull(creationDownloaderPatch.name)
+        assertNull(aiModelSeederPatch.name)
+        assertTrue(creationDownloaderPatch in spoofFeaturesPatch.dependencies)
+        assertTrue(aiModelSeederPatch in gmsCoreSupportPatch.dependencies)
+
+        // Every patch defaults to true except opt-in Custom branding
         assertFalse(customBrandingPatch.default)
-        assertFalse(aiModelSeederPatch.default)
-        patches.filter { it !== customBrandingPatch && it !== aiModelSeederPatch }.forEach { patch ->
+        patches.filter { it !== customBrandingPatch }.forEach { patch ->
             assertTrue("Expected ${patch.name} default=true", patch.default)
         }
 
         // Standalone patches do not pull in Morphe settings
-        assertFalse(settingsPatch in spoofFeaturesPatch.dependencies)
-        assertFalse(settingsPatch in gmsCoreSupportPatch.dependencies)
         assertFalse(settingsPatch in dcimAndBackupControlPatch.dependencies)
-        assertFalse(settingsPatch in storyFontsAndMemoriesPatch.dependencies)
         assertFalse(settingsPatch in floatingTabBarPatch.dependencies)
 
+        assertEquals("Unlimited backup", spoofFeaturesPatch.name)
         val profileOption = spoofFeaturesPatch.options["default-profile"]
         assertNotNull(profileOption)
         assertEquals("auto", profileOption.default)
@@ -397,12 +396,6 @@ class BytecodeAndGmsTests {
             pkgOption.values?.values?.toSet(),
         )
 
-        // Auto-download AI models exposes bypass-auto-download option defaulting to false
-        assertEquals("Auto-download AI models", aiModelSeederPatch.name)
-        val aiBypassOpt = aiModelSeederPatch.options["bypass-auto-download"]
-        assertNotNull(aiBypassOpt)
-        assertEquals(false, aiBypassOpt.default)
-
         // Floating tab bar exposes default-mode option defaulting to stock
         val barModeOpt = floatingTabBarPatch.options["default-mode"]
         assertNotNull(barModeOpt)
@@ -412,12 +405,14 @@ class BytecodeAndGmsTests {
             barModeOpt.values?.values?.toSet(),
         )
 
-        // Phenotype flag manager defaults to applying curated presets on startup (opt-out)
+        // Feature flags defaults to applying curated presets on startup (opt-out)
+        assertEquals("Feature flags", phenotypeFlagsPatch.name)
         val curatedOpt = phenotypeFlagsPatch.options["apply-curated-presets"]
         assertNotNull(curatedOpt)
         assertEquals(true, curatedOpt.default)
 
-        // DCIM & backup folder control includes Upload photos only option defaulting to toggle-off
+        // Backup folder control includes Upload photos only option defaulting to toggle-off
+        assertEquals("Backup folder control", dcimAndBackupControlPatch.name)
         val photosOnlyOpt = dcimAndBackupControlPatch.options["photos-only-backup"]
         assertNotNull(photosOnlyOpt)
         assertEquals("toggle-off", photosOnlyOpt.default)

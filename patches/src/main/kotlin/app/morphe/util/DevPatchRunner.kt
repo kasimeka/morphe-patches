@@ -21,13 +21,18 @@ fun main(args: Array<String>) {
     val input = File(args[1])
     val output = File(args[2])
     val extraEnabled = args.getOrNull(3).orEmpty().split(",").map(String::trim).filter(String::isNotEmpty).toSet()
-    val patches = loadPatchesFromJar(setOf(bundle)).filter { it.default || it.name in extraEnabled }.toSet()
-    println("Loaded ${patches.size} patches from ${bundle.name}")
+    val allPatches = loadPatchesFromJar(setOf(bundle))
 
     Files.copy(input.toPath(), output.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
     var failures = 0
     Patcher(PatcherConfig(apkFile = input)).use { patcher ->
+        val targetPackage = patcher.context.packageMetadata.packageName
+        val patches = allPatches.filter { patch ->
+            val compatible = patch.compatibility == null || patch.compatibility!!.any { it.packageName == targetPackage }
+            compatible && (patch.default || patch.name in extraEnabled)
+        }.toSet()
+        println("Loaded ${patches.size} compatible patches for $targetPackage from ${bundle.name}")
         patcher += patches
         runBlocking {
             patcher().collect { result ->

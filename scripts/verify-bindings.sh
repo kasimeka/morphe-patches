@@ -51,7 +51,6 @@ REQUIRED_BINDINGS=(
     "Bound UploadStatusModelViewModel"
     "Bound LocalCreationDownloader status symbols"
     "Bound LocalCreationDownloader MFY & URI symbols"
-    "Bound InCameraFolderFeature"
     "Guarded CreateItemButtonText"
     "Bound Toolkit symbols dynamically"
     "Bound Settings menu item"

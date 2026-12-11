@@ -16,7 +16,7 @@ Tap [this link](https://morphe.software/add-source?github=kasimeka/morphe-patche
 |---|---|---|---|
 | **Busuu** | `com.busuu.android.enc` | `32.44.1(1717099)` | 1 |
 | **CIB Pay** | `com.emcrey.cibpay` | `1.0.1.0` (versionCode `55`) | 1 |
-| **Google Photos** | `com.google.android.apps.photos` | `8.3.0.1032258758` | 9 |
+| **Google Photos** | `com.google.android.apps.photos` | `8.3.0.1032258758` | 6 |
 
 ---
 
@@ -54,17 +54,14 @@ This is a version-specific patch tied to `1.0.1.0` (`versionCode = 55`) because 
 
 Package: `com.google.android.apps.photos` · Target: `8.3.0.1032258758`
 
-Modular patch suite (9 selectable patches: 8 enabled by default, 1 opt-in). Morphe Settings is pulled in automatically whenever any patch that uses it is selected.
+Modular patch suite (6 selectable patches: 5 enabled by default, 1 opt-in). Morphe Settings is pulled in automatically whenever any patch that uses it is selected.
 
 | Patch | Default | Options | What it does |
 |---|:---:|---|---|
 | **Unlimited backup** | ON | `default-profile` (`auto`) | Spoofs Pixel XL / Pixel 5 device identity in bytecode for unlimited backup, includes Exynos `MediaFormat` encoder fixes, restores Made for You, and exports Creations & Stories locally to `Pictures/Google Photos` with original EXIF timestamps so they don't burn Drive quota. |
 | **GmsCore support** | ON | `package-name` (`app.morphe.android.apps.photos`) | Non-root MicroG / GmsCore support, Chime/GNP push routing, `photos.app.goo.gl` dynamic link resolution, Play Store update blocking (when keeping the stock package name), high-res account avatar sync, and automatic AI/ML model seeding (Gemini Nano, Magic Eraser, MDD editing models, with toggle & manager in Morphe Settings). Disable only for rooted installs using real Play Services. |
-| **Backup folder control** | ON | `photos-only-backup` (`toggle-off`) | Stops `DCIM/Camera` from auto-backing up unless enabled, restores per-folder backup toggles and upload badges under *Collections → On this device*, and optionally adds an *Upload photos only* switch to skip automatic video uploads. |
-| **Timeline folder filter** | ON | — | Allowlist or hide specific local folders in the main Photos grid, with WAL cache invalidation on change. |
+| **Timeline folder filter** | ON | — | Allowlist or hide specific local folders in the main Photos grid, with WAL cache invalidation on change. Defaults to exact stock Google Photos folder visibility. |
 | **Storage toolkit** | ON | — | Adds *Free up Google storage* (Safe Offload to `Pictures/GooglePhotos_Export` or copies to device, with `JobScheduler` background queue replenishment and favourite/archive/album toggles), *Find duplicates* (keeps best copy, trashes near-duplicates), and a resumable export queue. |
-| **Feature flags** | ON | `apply-curated-presets` (`true`) | In-app Phenotype flag search and override manager without root, plus curated presets (Ultra Pixel, Modern UI, Editor) and one-tap reset to stock. |
-| **Floating tab bar** | ON | `default-mode` (`stock`) | Switches the bottom Floating Menu Bar between `stock`, `compact`, and `icon_only` (minimal) at patch time or from Morphe Settings. |
 | **AMOLED dark theme** | ON | — | Renders dark surfaces in true `#000000` black without touching light mode. |
 | **Custom branding** | OFF | `app-name`, `change-icon` (`true`) | Changes the app label and optionally replaces launcher icons, in-app logos, and pinwheel branding. |
 
@@ -75,9 +72,6 @@ Modular patch suite (9 selectable patches: 8 enabled by default, 1 opt-in). Morp
 |---|---|---|---|
 | **Unlimited backup** | `default-profile` | `auto` | `auto` (follows backup quality), `pixel-xl` (Original quality), `pixel-5` (Storage saver), `original` (disabled) |
 | **GmsCore support** | `package-name` | `app.morphe.android.apps.photos` | `app.morphe.android.apps.photos`, `com.google.android.apps.photos`, `app.morphe.android.apps.photos.clone`, or custom |
-| **Backup folder control** | `photos-only-backup` | `toggle-off` | `toggle-off`, `toggle-on`, `disabled` (stock) |
-| **Floating tab bar** | `default-mode` | `stock` | `stock`, `compact`, `icon_only` |
-| **Feature flags** | `apply-curated-presets` | `true` | `true` / `false` |
 | **Custom branding** | `app-name` | `Morphe Google Photos` | Any string |
 | **Custom branding** | `change-icon` | `true` | `true` / `false` |
 

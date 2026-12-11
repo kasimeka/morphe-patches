@@ -8,13 +8,10 @@ import app.morphe.patches.all.misc.transformation.IMethodCall
 import app.morphe.patches.all.misc.transformation.fromMethodReference
 import app.morphe.patches.googlephotos.branding.customBrandingPatch
 import app.morphe.patches.googlephotos.misc.backup.creationDownloaderPatch
-import app.morphe.patches.googlephotos.misc.backup.dcimAndBackupControlPatch
 import app.morphe.patches.googlephotos.misc.backup.timelineFilterPatch
 import app.morphe.patches.googlephotos.misc.engine.aiModelSeederPatch
 import app.morphe.patches.googlephotos.misc.features.pixelXlBuildInfo
 import app.morphe.patches.googlephotos.misc.features.spoofFeaturesPatch
-import app.morphe.patches.googlephotos.misc.flags.floatingTabBarPatch
-import app.morphe.patches.googlephotos.misc.flags.phenotypeFlagsPatch
 import app.morphe.patches.googlephotos.misc.flags.settingsPatch
 import app.morphe.patches.googlephotos.misc.flags.toolkitBindingsPatch
 import app.morphe.patches.googlephotos.misc.gms.findDeadLowRegistersAt
@@ -346,15 +343,12 @@ class BytecodeAndGmsTests {
             gmsCoreSupportPatch,
             amoledDarkThemePatch,
             customBrandingPatch,
-            phenotypeFlagsPatch,
-            floatingTabBarPatch,
-            dcimAndBackupControlPatch,
             timelineFilterPatch,
             spoofFeaturesPatch,
             toolkitBindingsPatch,
         )
-        assertEquals(9, patches.size)
-        assertEquals(9, patches.map { it.name }.toSet().size)
+        assertEquals(6, patches.size)
+        assertEquals(6, patches.map { it.name }.toSet().size)
 
         // Internal plumbing patches are unnamed and pulled in via dependencies
         assertNull(settingsPatch.name)
@@ -368,10 +362,6 @@ class BytecodeAndGmsTests {
         patches.filter { it !== customBrandingPatch }.forEach { patch ->
             assertTrue("Expected ${patch.name} default=true", patch.default)
         }
-
-        // Standalone patches do not pull in Morphe settings
-        assertFalse(settingsPatch in dcimAndBackupControlPatch.dependencies)
-        assertFalse(settingsPatch in floatingTabBarPatch.dependencies)
 
         assertEquals("Unlimited backup", spoofFeaturesPatch.name)
         val profileOption = spoofFeaturesPatch.options["default-profile"]
@@ -396,34 +386,8 @@ class BytecodeAndGmsTests {
             pkgOption.values?.values?.toSet(),
         )
 
-        // Floating tab bar exposes default-mode option defaulting to stock
-        val barModeOpt = floatingTabBarPatch.options["default-mode"]
-        assertNotNull(barModeOpt)
-        assertEquals("stock", barModeOpt.default)
-        assertEquals(
-            setOf("stock", "compact", "icon_only"),
-            barModeOpt.values?.values?.toSet(),
-        )
-
-        // Feature flags defaults to applying curated presets on startup (opt-out)
-        assertEquals("Feature flags", phenotypeFlagsPatch.name)
-        val curatedOpt = phenotypeFlagsPatch.options["apply-curated-presets"]
-        assertNotNull(curatedOpt)
-        assertEquals(true, curatedOpt.default)
-
-        // Backup folder control includes Upload photos only option defaulting to toggle-off
-        assertEquals("Backup folder control", dcimAndBackupControlPatch.name)
-        val photosOnlyOpt = dcimAndBackupControlPatch.options["photos-only-backup"]
-        assertNotNull(photosOnlyOpt)
-        assertEquals("toggle-off", photosOnlyOpt.default)
-        assertEquals(
-            setOf("toggle-off", "toggle-on", "disabled"),
-            photosOnlyOpt.values?.values?.toSet(),
-        )
-
         // UI/settings patches depend on Morphe settings
         val settingsDependents = listOf(
-            phenotypeFlagsPatch,
             timelineFilterPatch,
             creationDownloaderPatch,
             aiModelSeederPatch,

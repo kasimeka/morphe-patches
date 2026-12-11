@@ -77,7 +77,7 @@ internal class ToolkitScreen(
             setPadding(0, rows.dip(2), 0, rows.dip(10))
         }
     private val queueButton =
-        rows.tonalButton("Open export queue", ::openQueue).apply {
+        rows.outlinedButton("Open export queue", ::openQueue).apply {
             layoutParams =
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,

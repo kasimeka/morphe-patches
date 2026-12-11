@@ -55,6 +55,10 @@ internal class DedupScreen(
 
     private val scanButton =
         rows.filledButton("Find duplicates") { session.startScan(activity, account, settings) }
+    private val rescanButton =
+        rows.outlinedButton("Scan again") { session.startScan(activity, account, settings) }.apply {
+            visibility = View.GONE
+        }
     private val cancelButton =
         rows.outlinedButton("Cancel scan") { session.cancelScan() }.apply {
             visibility = View.GONE
@@ -88,7 +92,7 @@ internal class DedupScreen(
             setPadding(0, rows.dip(4), 0, rows.dip(12))
         }
     private val trashButton =
-        rows.tonalButton("Move duplicates to trash", ::confirmTrash).apply {
+        rows.filledButton("Move duplicates to trash", ::confirmTrash).apply {
             layoutParams =
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -100,6 +104,7 @@ internal class DedupScreen(
             visibility = View.GONE
             addView(resultHeadline)
             addView(resultDetail)
+            addView(keepField.view)
             addView(trashButton)
         }
 
@@ -110,10 +115,10 @@ internal class DedupScreen(
                 addView(sourceField.view)
                 addView(limitField.view)
                 addView(thresholdField.view)
-                addView(keepField.view)
             }
         )
         page.add(scanButton)
+        page.add(rescanButton)
         page.add(cancelButton)
         page.add(
             progress,
@@ -240,7 +245,11 @@ internal class DedupScreen(
             choices = choices.map { RadioChoice(it.label, it.explanation) },
             selectedIndex = settings.keep.ordinal,
         ) { which ->
-            updateSettings(settings.copy(keep = choices[which]))
+            val nextKeep = choices[which]
+            settings = settings.copy(keep = nextKeep)
+            prefs.save(settings)
+            rows.setDropdownValue(keepField, nextKeep.label, nextKeep.explanation)
+            session.reapplyKeep(nextKeep)
         }
     }
 
@@ -259,6 +268,7 @@ internal class DedupScreen(
                 scanButton.visibility = View.VISIBLE
                 scanButton.text = "Find duplicates"
                 rows.setButtonEnabled(scanButton, true)
+                rescanButton.visibility = View.GONE
                 cancelButton.visibility = View.GONE
                 progress.visibility = View.GONE
                 progressLabel.visibility = View.GONE
@@ -266,6 +276,7 @@ internal class DedupScreen(
             }
             is ScanState.Scanning -> {
                 scanButton.visibility = View.GONE
+                rescanButton.visibility = View.GONE
                 cancelButton.visibility = View.VISIBLE
                 progress.visibility = View.VISIBLE
                 if (state.total > 0) {
@@ -281,9 +292,16 @@ internal class DedupScreen(
                 resultsCard.visibility = View.GONE
             }
             is ScanState.Done -> {
-                scanButton.visibility = View.VISIBLE
-                scanButton.text = if (state.stale) "Find duplicates" else "Scan again"
-                rows.setButtonEnabled(scanButton, true)
+                val hasDups = state.plan.duplicates.isNotEmpty()
+                if (state.stale || !hasDups) {
+                    scanButton.visibility = View.VISIBLE
+                    scanButton.text = if (state.stale) "Find duplicates" else "Scan again"
+                    rows.setButtonEnabled(scanButton, true)
+                    rescanButton.visibility = View.GONE
+                } else {
+                    scanButton.visibility = View.GONE
+                    rescanButton.visibility = View.VISIBLE
+                }
                 cancelButton.visibility = View.GONE
                 progress.visibility = View.GONE
                 progressLabel.visibility = View.GONE
@@ -293,16 +311,18 @@ internal class DedupScreen(
                 val baseDetail = DedupText.detail(state.plan, state.compared, state.totalAvailable)
                 resultDetail.text =
                     if (state.stale) {
-                        "$baseDetail\nOptions changed — tap Find duplicates to re-scan."
+                        "$baseDetail\nScan options changed — tap Find duplicates to re-scan."
                     } else {
                         baseDetail
                     }
                 val dupCount = state.plan.duplicates.size
                 if (dupCount > 0) {
+                    keepField.view.visibility = View.VISIBLE
                     trashButton.visibility = View.VISIBLE
                     trashButton.text = "Move $dupCount duplicates to trash"
                     rows.setButtonEnabled(trashButton, !state.stale && !session.trashing.get())
                 } else {
+                    keepField.view.visibility = View.GONE
                     trashButton.visibility = View.GONE
                 }
             }

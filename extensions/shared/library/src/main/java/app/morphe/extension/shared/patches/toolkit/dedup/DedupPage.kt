@@ -9,6 +9,7 @@ import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.patches.toolkit.PhotosTasks
 import app.morphe.extension.shared.patches.toolkit.StorageScanner
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
+import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
 import app.morphe.extension.shared.patches.toolkit.source.Purpose
 import app.morphe.extension.shared.patches.toolkit.source.Source
 import app.morphe.extension.shared.patches.toolkit.source.Sources
@@ -24,6 +25,7 @@ internal sealed interface ScanState {
     data class Scanning(val done: Int, val total: Int) : ScanState
 
     data class Done(
+        val groups: List<List<MediaItem>>,
         val plan: DedupPlan,
         val compared: Int,
         val totalAvailable: Int,
@@ -79,6 +81,14 @@ internal class DedupSession(private val io: ExecutorService) {
         }
     }
 
+    /** Re-ranks each already-found group under [keep] without rescanning. */
+    fun reapplyKeep(keep: KeepRule) {
+        val current = state
+        if (current is ScanState.Done) {
+            publish(current.copy(plan = DedupPlan.from(current.groups, keep)))
+        }
+    }
+
     fun cancelScan() {
         scans.incrementAndGet()
         publish(ScanState.Idle)
@@ -126,7 +136,12 @@ internal class DedupSession(private val io: ExecutorService) {
                         if (outcome.cancelled) {
                             ScanState.Idle
                         } else {
-                            ScanState.Done(plan, outcome.compared, outcome.totalAvailable)
+                            ScanState.Done(
+                                outcome.groups,
+                                plan,
+                                outcome.compared,
+                                outcome.totalAvailable,
+                            )
                         }
                     )
                 }

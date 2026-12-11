@@ -27,7 +27,6 @@ patches {
 repositories {
     mavenCentral()
     google()
-    maven { url = uri("${rootDir}/local-repo") }
     maven { url = uri("https://jitpack.io") }
 }
 

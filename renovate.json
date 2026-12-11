@@ -46,13 +46,6 @@
       "enabled": false
     },
     {
-      "description": "Morphe patcher and plugin are vendored in local-repo",
-      "matchPackageNames": [
-        "/^app\\.morphe/"
-      ],
-      "enabled": false
-    },
-    {
       "description": "Group all non-major updates into one PR",
       "matchPackageNames": [
         "/.*/"

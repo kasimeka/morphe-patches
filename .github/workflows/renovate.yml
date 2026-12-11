@@ -12,6 +12,7 @@ concurrency:
 permissions:
   contents: write
   issues: write
+  packages: read
   pull-requests: write
   security-events: read
 
@@ -33,4 +34,5 @@ jobs:
         env:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: '["gradleWrapper"]'
+          RENOVATE_HOST_RULES: '[{"matchHost":"maven.pkg.github.com","username":"${{ github.actor }}","password":"${{ secrets.GITHUB_TOKEN }}"}]'
           LOG_LEVEL: info

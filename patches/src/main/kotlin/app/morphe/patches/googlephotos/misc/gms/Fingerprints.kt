@@ -96,6 +96,7 @@ internal object FrictionlessEligibilityTaskFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
     strings = listOf("ProvideFrctAccountTask"),
+    custom = { method, _ -> method.name != "<init>" && method.name != "<clinit>" },
 )
 
 /**

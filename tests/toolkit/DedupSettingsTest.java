@@ -2,6 +2,7 @@ import android.content.Context;
 import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem;
 import app.morphe.extension.shared.patches.toolkit.dedup.DedupGroup;
 import app.morphe.extension.shared.patches.toolkit.dedup.DedupPlan;
+import app.morphe.extension.shared.patches.toolkit.dedup.CompareLimit;
 import app.morphe.extension.shared.patches.toolkit.dedup.DedupPrefs;
 import app.morphe.extension.shared.patches.toolkit.dedup.DedupSettings;
 import app.morphe.extension.shared.patches.toolkit.dedup.KeepRule;
@@ -129,6 +130,25 @@ public final class DedupSettingsTest {
         check(KeepRule.saved("OLDEST") == KeepRule.OLDEST && KeepRule.saved(null) == KeepRule.BEST
                         && KeepRule.saved("BOGUS") == KeepRule.BEST,
                 "An unknown saved rule reads as Keep best");
+
+        check(defaults.getLimit().equals(CompareLimit.DEFAULT),
+                "A fresh install defaults to CompareLimit.DEFAULT");
+        check(CompareLimit.parse("ALL") == CompareLimit.All.INSTANCE
+                        && CompareLimit.parse("all") == CompareLimit.All.INSTANCE,
+                "CompareLimit.parse accepts ALL case-insensitively");
+        check(CompareLimit.parse("1").equals(new CompareLimit.Top(CompareLimit.MIN_CUSTOM)),
+                "CompareLimit.parse clamps values below MIN_CUSTOM");
+        check(CompareLimit.parse("999999").equals(new CompareLimit.Top(CompareLimit.MAX_CUSTOM)),
+                "CompareLimit.parse clamps values above MAX_CUSTOM");
+        check(CompareLimit.parse("garbage").equals(CompareLimit.DEFAULT),
+                "CompareLimit.parse falls back to DEFAULT on invalid input");
+        for (CompareLimit limit : new CompareLimit[]{new CompareLimit.Top(500), CompareLimit.All.INSTANCE}) {
+            Context device = new Context(new File("."), new File("."));
+            new DedupPrefs(device).save(new DedupSettings(SimilarityThreshold.parse("0.95"), KeepRule.BEST, limit));
+            DedupSettings reloaded = new DedupPrefs(device).load();
+            check(reloaded.getLimit().equals(limit),
+                    "A saved " + limit + " survives a restart");
+        }
 
         System.out.println("Passed " + checks + " dedup settings checks.");
     }

@@ -114,6 +114,9 @@ object MorpheUiPrimitives {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.statusBarColor = theme.surface
         window.navigationBarColor = theme.surface
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+        }
         val light =
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -144,9 +147,12 @@ object MorpheUiPrimitives {
         bottomBasePadPx: Int,
         fallbackStatusPx: Int,
     ) {
+        val barLeft = topBar?.paddingLeft ?: sidePadPx
+        val barRight = topBar?.paddingRight ?: sidePadPx
+        val barBottom = maxOf(topBar?.paddingBottom ?: 0, topBasePadPx)
         root?.setOnApplyWindowInsetsListener { _, insets ->
             val (top, bottom) = barInsets(insets, fallbackStatusPx)
-            topBar?.setPadding(sidePadPx, top + topBasePadPx, sidePadPx, topBasePadPx)
+            topBar?.setPadding(barLeft, top + topBasePadPx, barRight, barBottom)
             scrollTarget?.setPadding(
                 sidePadPx,
                 scrollTarget.paddingTop,
@@ -172,10 +178,12 @@ object MorpheUiPrimitives {
     @Suppress("DEPRECATION") // the system-window insets are what Android 7-10 report
     private fun barInsets(insets: WindowInsets, fallbackTop: Int): Pair<Int, Int> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // On API 30+, WindowInsets reports the exact unconsumed status/nav bar height (0 when
+            // the window already fits system windows), so never force fallbackTop and double-pad.
             val bars = insets.getInsets(WindowInsets.Type.statusBars())
             val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
             val navigation = insets.getInsets(WindowInsets.Type.navigationBars())
-            maxOf(fallbackTop, bars.top, cutout.top) to maxOf(navigation.bottom, cutout.bottom)
+            maxOf(bars.top, cutout.top) to maxOf(navigation.bottom, cutout.bottom)
         } else {
             val cutout =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) insets.displayCutout else null

@@ -26,7 +26,7 @@ fun main(args: Array<String>) {
     Files.copy(input.toPath(), output.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
     var failures = 0
-    Patcher(PatcherConfig(apkFile = input)).use { patcher ->
+    Patcher(PatcherConfig(apkFile = input, validate = true)).use { patcher ->
         val targetPackage = patcher.context.packageMetadata.packageName
         val patches = allPatches.filter { patch ->
             val compatible = patch.compatibility == null || patch.compatibility!!.any { it.packageName == targetPackage }

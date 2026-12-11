@@ -396,6 +396,68 @@ val toolkitBindingsPatch = bytecodePatch(
             }
         }
 
+        // 12. Manual backup scheduler (Safe Offload re-upload & cancel)
+        val priorityDesc = allClasses.values.firstOrNull { cd ->
+            cd.superclass == "Ljava/lang/Enum;" &&
+                cd.methods.any { m -> m.name == "<clinit>" && m.stringConstants().any { it == "MANUAL_BACKUP" } }
+        }?.type.orEmpty()
+        val cancellationDesc = allClasses.values.firstOrNull { cd ->
+            cd.superclass == "Ljava/lang/Enum;" &&
+                cd.methods.any { m -> m.name == "<clinit>" && m.stringConstants().any { it == "CANCELLED_BY_USER" } }
+        }?.type.orEmpty()
+        val optionsDesc = if (priorityDesc.isNotEmpty()) {
+            allClasses.values.firstOrNull { cd ->
+                cd.methods.any { m ->
+                    m.name == "<init>" &&
+                        m.parameterTypes.map { it.toString() } ==
+                            listOf(priorityDesc, "Z", "Z", "I", "Z", "Z", "I")
+                }
+            }?.type.orEmpty()
+        } else {
+            ""
+        }
+        var schedulerDesc = ""
+        var startMethod = ""
+        var cancelMethod = ""
+        if (optionsDesc.isNotEmpty() && cancellationDesc.isNotEmpty()) {
+            for (cd in allClasses.values) {
+                val start = cd.methods.firstOrNull { m ->
+                    m.parameterTypes.map { it.toString() } ==
+                        listOf("I", "Ljava/util/Collection;", optionsDesc)
+                } ?: continue
+                val cancel = cd.methods.firstOrNull { m ->
+                    m.parameterTypes.map { it.toString() } ==
+                        listOf("I", "Ljava/util/Collection;", "Z", cancellationDesc)
+                } ?: continue
+                schedulerDesc = cd.type
+                startMethod = start.name
+                cancelMethod = cancel.name
+                break
+            }
+        }
+        var dedupKeyDesc = ""
+        var dedupKeyFactory = ""
+        val dedupKeyIface = "Lcom/google/android/apps/photos/identifier/DedupKey;"
+        for (cd in allClasses.values) {
+            if (cd.type != dedupKeyIface && !cd.interfaces.contains(dedupKeyIface)) continue
+            val factory = cd.methods.firstOrNull { m ->
+                Modifier.isStatic(m.accessFlags) &&
+                    m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
+                    (m.returnType == cd.type || m.returnType == dedupKeyIface)
+            } ?: continue
+            dedupKeyDesc = cd.type
+            dedupKeyFactory = factory.name
+            break
+        }
+        bind("getManualBackupSchedulerClass", descriptorToClassName(schedulerDesc))
+        bind("getManualBackupStartMethod", startMethod)
+        bind("getManualBackupCancelMethod", cancelMethod)
+        bind("getManualBackupOptionsClass", descriptorToClassName(optionsDesc))
+        bind("getManualBackupPriorityClass", descriptorToClassName(priorityDesc))
+        bind("getManualBackupCancellationClass", descriptorToClassName(cancellationDesc))
+        bind("getDedupKeyClass", descriptorToClassName(dedupKeyDesc))
+        bind("getDedupKeyFactoryMethod", dedupKeyFactory)
+
         logger.info("Bound Toolkit symbols dynamically for target APK (serviceLocator=$serviceLocatorClass#$serviceLocatorMethod)")
         setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/toolkit/ToolkitBindings;")
     }

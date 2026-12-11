@@ -49,6 +49,22 @@ object ToolkitBindings {
 
     @JvmStatic fun getGlideSingletonClass(): String = ""
 
+    @JvmStatic fun getManualBackupSchedulerClass(): String = ""
+
+    @JvmStatic fun getManualBackupStartMethod(): String = ""
+
+    @JvmStatic fun getManualBackupCancelMethod(): String = ""
+
+    @JvmStatic fun getManualBackupOptionsClass(): String = ""
+
+    @JvmStatic fun getManualBackupPriorityClass(): String = ""
+
+    @JvmStatic fun getManualBackupCancellationClass(): String = ""
+
+    @JvmStatic fun getDedupKeyClass(): String = ""
+
+    @JvmStatic fun getDedupKeyFactoryMethod(): String = ""
+
     /** [bound] first when the patch bound it, then the fallbacks; blanks and repeats dropped. */
     @JvmStatic
     fun candidates(bound: String?, vararg fallbacks: String?): List<String> =

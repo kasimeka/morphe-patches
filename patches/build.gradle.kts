@@ -29,13 +29,13 @@ val patchListGeneratorClasspath = configurations.create("patchListGeneratorClass
 configurations.all {
     resolutionStrategy {
         force(libs.guava)
-        force("com.google.errorprone:error_prone_annotations:2.50.0")
+        force("com.google.errorprone:error_prone_annotations:2.53.0")
     }
 }
 
 dependencies {
     compileOnly(libs.gson)
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     patchListGeneratorClasspath(libs.gson)
 
     compileOnly(libs.guava)

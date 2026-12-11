@@ -1,6 +1,6 @@
 # morphe-patches
 
-Personal patch bundle for use with [Morphe](https://morphe.software), covering **Busuu**, **CIB Pay**, and **Google Photos**.
+Patches for **Busuu** and **Google Photos** (plus opt-in **CIB Pay**) for use with [Morphe](https://morphe.software).
 
 [![Build](https://img.shields.io/github/actions/workflow/status/kasimeka/morphe-patches/build.yml?style=for-the-badge&label=build)](https://github.com/kasimeka/morphe-patches/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/kasimeka/morphe-patches?style=for-the-badge&label=release)](https://github.com/kasimeka/morphe-patches/releases/latest)
@@ -8,110 +8,38 @@ Personal patch bundle for use with [Morphe](https://morphe.software), covering *
 
 ## Install
 
-Tap [this link](https://morphe.software/add-source?github=kasimeka/morphe-patches) on a device with Morphe Manager installed, or add `https://github.com/kasimeka/morphe-patches` manually as a remote patch source in Morphe Manager.
+Tap [this link](https://morphe.software/add-source?github=kasimeka/morphe-patches) with Morphe Manager installed, or add `https://github.com/kasimeka/morphe-patches` as a remote source manually.
 
-## Supported apps
+## Patches
 
-| App | Package | Target version | Patches |
-|---|---|---|---|
-| **Busuu** | `com.busuu.android.enc` | `32.44.1(1717099)` | 1 |
-| **CIB Pay** | `com.emcrey.cibpay` | `1.0.1.0` (versionCode `55`) | 1 |
-| **Google Photos** | `com.google.android.apps.photos` | `8.3.0.1032258758` | 6 |
+### Busuu (`com.busuu.android.enc` · `32.44.1(1717099)`)
+- **Enable Premium** (`ON`, option `premiumTier`: `PREMIUM` | `PREMIUM_PLUS`): unlocks client-side subscription gates. `PREMIUM` usually survives minor updates; `PREMIUM_PLUS` requires exact `32.44.1(1717099)`.
 
----
-
-## Busuu
-
-Package: `com.busuu.android.enc` · Target: `32.44.1(1717099)`
-
-### `Enable Premium`
-
-Unlocks features gated behind the client-side subscription check. Exposes a `premiumTier` option (`Tier`) with two modes:
-
-- **Premium (`PREMIUM`, default):** reports `"standard"` on `ApiUserAccess.getTier()` and `UserEntity.getAccessTier()`, and forces `isPremium()` / `getHasActiveSubscription()` to `true`. Uses stable string/name fingerprints, so it usually survives minor app updates.
-- **Premium Plus (`PREMIUM_PLUS`):** reports `"plus"` and additionally patches `isPremiumAccount()`, `SubscriptionStateEnum.PREMIUM_PLUS`, the course banner state (hides the free-lessons banner), and rewrites locked lesson states to unlocked. Because the lesson and banner state types (`Lnkj;`, `Lihj;`) are obfuscated, **Premium Plus needs the exact target version `32.44.1(1717099)`** and will fail on other builds.
-
----
-
-## CIB Pay
-
-Package: `com.emcrey.cibpay` · Target: `1.0.1.0` (versionCode `55`)
-
-> Excluded from release `.mpp` bundles by default. Pass `-PincludeCibPay=true` when building locally to include it.
-
-### `Bypass security checks`
-
-Lets CIB Pay run on a phone with Developer options or USB debugging turned on, without tripping its DexGuard checks:
-
-- Forces the `development_settings_enabled` / `adb_enabled` check to return `false`.
-- No-ops `onBind` (returns `null`) on the three DexGuard isolated RASP services (`o/getThemeResId`, `o/hasPanelItems`, `o/setMenu`) whose checks the system already rejects.
-
-This is a version-specific patch tied to `1.0.1.0` (`versionCode = 55`) because the isolated service class names are obfuscated.
-
----
-
-## Google Photos
-
-Package: `com.google.android.apps.photos` · Target: `8.3.0.1032258758`
-
-Modular patch suite (6 selectable patches: 4 enabled by default, 2 opt-in). Morphe Settings is pulled in automatically whenever any patch that uses it is selected.
+### Google Photos (`com.google.android.apps.photos` · `8.3.0.1032258758`)
+Morphe Settings is pulled in automatically whenever a patch needs it.
 
 | Patch | Default | Options | What it does |
 |---|:---:|---|---|
-| **Unlimited backup** | ON | `default-profile` (`auto`) | Spoofs Pixel XL / Pixel 5 device identity in bytecode for unlimited backup, includes Exynos `MediaFormat` encoder fixes, restores Made for You, and exports Creations & Stories locally to `Pictures/Google Photos` with original EXIF timestamps so they don't burn Drive quota. |
-| **GmsCore support** | ON | `package-name` (`app.morphe.android.apps.photos`) | Non-root MicroG / GmsCore support, Chime/GNP push routing, `photos.app.goo.gl` dynamic link resolution, Play Store update blocking (when keeping the stock package name), high-res account avatar sync, and automatic AI/ML model seeding (Gemini Nano, Magic Eraser, MDD editing models, with toggle & manager in Morphe Settings). Disable only for rooted installs using real Play Services. |
-| **Timeline folder filter** | OFF | — | Allowlist or hide specific local folders in the main Photos grid, with WAL cache invalidation on change. Defaults to exact stock Google Photos folder visibility. |
-| **Storage toolkit** | ON | — | Adds *Free up Google storage* (Safe Offload to `Pictures/GooglePhotos_Export` or copies to device, with `JobScheduler` background queue replenishment and favourite/archive/album toggles), *Find duplicates* (keeps best copy, trashes near-duplicates), and a resumable export queue. |
-| **AMOLED dark theme** | ON | — | Renders dark surfaces in true `#000000` black without touching light mode. |
-| **Custom branding** | OFF | `app-name`, `change-icon` (`true`) | Changes the app label and optionally replaces launcher icons, in-app logos, and pinwheel branding. |
+| **Unlimited backup** | ON | `default-profile` (`auto` / `pixel-xl` / `pixel-5` / `original`) | Pixel XL/5 bytecode spoofing, Exynos `MediaFormat` fix, Made for You & local creation downloads (`Pictures/Google Photos`). |
+| **GmsCore support** | ON | `package-name` (`app.morphe.android.apps.photos`, official, clone, custom) | Non-root MicroG/GmsCore support, push routing, dynamic links, avatar sync, Play Store update blocker, and AI/ML model auto-downloader (toggle in Morphe Settings). Disable for rooted Play Services installs. |
+| **Storage toolkit** | ON | — | Free up Google storage (Safe Offload to `Pictures/GooglePhotos_Export` with `JobScheduler` background checks), Find duplicates, resumable export queue. |
+| **AMOLED dark theme** | ON | — | True `#000000` dark surfaces. |
+| **Timeline folder filter** | OFF | — | Allowlist/hide local folders in the main grid (defaults to stock Photos visibility). |
+| **Custom branding** | OFF | `app-name`, `change-icon` (`true`) | Custom app label and icons. |
 
-<details>
-<summary>Patch options reference</summary>
+Notes: Real Pixel 8/9 Pro users need to switch *Backup Storage Profile* to **Original device** temporarily for cloud Video Boost. *"Free up space"* percentage shows local `/data` usage, not cloud quota. Internals live on the [Wiki](https://github.com/kasimeka/morphe-patches/wiki).
 
-| Patch | Option key | Default | Values |
-|---|---|---|---|
-| **Unlimited backup** | `default-profile` | `auto` | `auto` (follows backup quality), `pixel-xl` (Original quality), `pixel-5` (Storage saver), `original` (disabled) |
-| **GmsCore support** | `package-name` | `app.morphe.android.apps.photos` | `app.morphe.android.apps.photos`, `com.google.android.apps.photos`, `app.morphe.android.apps.photos.clone`, or custom |
-| **Custom branding** | `app-name` | `Morphe Google Photos` | Any string |
-| **Custom branding** | `change-icon` | `true` | `true` / `false` |
-
-</details>
-
-### Google Photos caveats
-
-- **Video Boost / Night Sight Video (real Pixel 8/9 Pro):** Google's cloud GPU backend checks the physical device identity. Switch *Backup Storage Profile* to **Original device (Disabled)** while uploading raw video for processing, then switch back to **Pixel XL** to back up the processed result.
-- **Creations & Stories:** Saving through Google's cloud renderer bypasses on-device spoofing and counts against Drive storage. Keep **Restore Made for You & creation downloads** enabled so they export locally first.
-- **"Free up space" percentage:** Measures local `/data` usage (`StatFs`), not cloud quota.
-
-See [docs/GOOGLE_PHOTOS_KNOWLEDGE.md](docs/GOOGLE_PHOTOS_KNOWLEDGE.md) for internal architecture notes.
-
----
+### CIB Pay (`com.emcrey.cibpay` · `1.0.1.0` / `55`) — local build only
+Excluded from release bundles by default; build with `-PincludeCibPay=true` to include **Bypass security checks** (skips USB debugging / developer mode checks and no-ops DexGuard isolated RASP services).
 
 ## Building
 
-Requires JDK 21 and an Android SDK (a `flake.nix` dev shell is also included).
+Requires JDK 21 and Android SDK `37.1` / build-tools `36.0.0` (also pinned in `flake.nix`):
 
 ```sh
-# Run all regression tests, static bug finder, Gradle unit tests, lint, and build the .mpp bundle
-./scripts/check-all.sh
-
-# Fast pure-JDK suites + static bug finder only
-./scripts/check-all.sh --quick
-
-# Build .mpp and regenerate patches-list.json
-./gradlew :patches:test :patches:buildAndroid :extensions:shared:library:lintDebug generatePatchesList
+./gradlew :patches:test :patches:buildAndroid generatePatchesList
 ```
 
-## Credits
+## Credits & License
 
-- [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) — original fork base and base Busuu patch
-- [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) — upstream Google Photos patch suite
-- [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) — original Google Photos patching foundation
-- [polodarb/GMS-Flags-Reborn](https://github.com/polodarb/GMS-Flags-Reborn) — Phenotype flag manipulation and flag databases
-- [RevealedSoulEven/XposedPhotosFIX](https://github.com/RevealedSoulEven/XposedPhotosFIX) — DCIM and folder backup decoupling
-- [xob0t/Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) — media toolkit and batch export concepts
-- [MorpheApp](https://github.com/MorpheApp) — Morphe patcher, runtime extensions, and plugin toolchain
-
-## License
-
-[GNU General Public License v3.0](LICENSE) with the Morphe Section 7 notices preserved in [NOTICE](NOTICE).
+Built on [MorpheApp](https://github.com/MorpheApp), [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches), [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos), [De-Vanced](https://github.com/RookieEnough/De-Vanced), and [Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit). Licensed under [GPLv3](LICENSE) with Morphe Section 7 notices in [NOTICE](NOTICE).

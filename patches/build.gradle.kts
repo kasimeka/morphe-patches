@@ -24,12 +24,6 @@ patches {
     }
 }
 
-repositories {
-    mavenCentral()
-    google()
-    maven { url = uri("https://jitpack.io") }
-}
-
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 configurations.all {

@@ -7,6 +7,26 @@ package app.morphe.extension.shared.patches.toolkit
 internal object SafeOffloadPolicy {
     data class UploadPlan(val start: List<String>, val withdraw: List<String>)
 
+    sealed interface RecheckSchedule {
+        data object Stop : RecheckSchedule
+
+        data class After(val delayMs: Long, val deadlineMs: Long) : RecheckSchedule
+    }
+
+    @JvmStatic
+    fun recheckSchedule(
+        phase: SessionPhase,
+        pendingCount: Int,
+        elapsedMs: Long,
+        maxMs: Long,
+        intervalMs: Long,
+    ): RecheckSchedule =
+        if (!SessionPhase.offloadMayRun(phase) || pendingCount <= 0 || elapsedMs >= maxMs) {
+            RecheckSchedule.Stop
+        } else {
+            RecheckSchedule.After(intervalMs, intervalMs * 2)
+        }
+
     /**
      * Photos recomputes backup progress over every requested item on each upload step, so thousands
      * of requests starve its uploader of database connections. Keep at most [window] requested.

@@ -124,4 +124,12 @@ internal class EngineOffloadGateway(
     override fun stopRequested(): Boolean = stopped.asBoolean
 
     override fun phase(): SessionPhase = ledger.phase
+
+    override fun scheduleRecheck(delayMs: Long, deadlineMs: Long) {
+        SafeOffloadJobService.schedule(context, delayMs, deadlineMs)
+    }
+
+    override fun cancelRecheck() {
+        SafeOffloadJobService.cancel(context)
+    }
 }

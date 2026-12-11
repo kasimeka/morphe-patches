@@ -15,6 +15,7 @@ import app.morphe.extension.shared.patches.toolkit.OriginalPresence;
 import app.morphe.extension.shared.patches.toolkit.OriginalRow;
 import app.morphe.extension.shared.patches.toolkit.Presence;
 import app.morphe.extension.shared.patches.toolkit.PublishedCopy;
+import app.morphe.extension.shared.patches.toolkit.SafeOffloadPolicy;
 import app.morphe.extension.shared.patches.toolkit.SafeOffloadVerifier;
 import app.morphe.extension.shared.patches.toolkit.SessionPhase;
 import app.morphe.extension.shared.patches.toolkit.StorageScanner;
@@ -167,8 +168,22 @@ public final class SafeOffloadVerifierTest {
         @Override public boolean stopRequested() { return stop; }
 
         volatile SessionPhase phase = SessionPhase.Running.INSTANCE;
+        final AtomicInteger scheduled = new AtomicInteger();
+        final AtomicInteger cancelled = new AtomicInteger();
+        volatile long lastDelayMs;
+        volatile long lastDeadlineMs;
 
         @Override public SessionPhase phase() { return phase; }
+
+        @Override public void scheduleRecheck(long delayMs, long deadlineMs) {
+            scheduled.incrementAndGet();
+            lastDelayMs = delayMs;
+            lastDeadlineMs = deadlineMs;
+        }
+
+        @Override public void cancelRecheck() {
+            cancelled.incrementAndGet();
+        }
     }
 
     private static Entry saved(int i) {
@@ -396,6 +411,7 @@ public final class SafeOffloadVerifierTest {
         check(unseen.kind() == Kind.TRASHED && trashed(blind) == 1, "The item is trashed once the database reads again");
 
         recheckTrashed();
+        recheckSchedule();
         pauseAndResume();
         cancelDropsPendingTrash();
         uploadWindowTopsUp();
@@ -692,5 +708,45 @@ public final class SafeOffloadVerifierTest {
                 "Originals still trashed stay trashed");
         check(g.largestObserve.get() <= SafeOffloadVerifier.RECHECK_BATCH,
                 "The re-check reads Photos' database in bounded batches: " + g.largestObserve.get());
+    }
+
+    private static void recheckSchedule() {
+        long interval = 120_000L;
+        long max = 24L * 60 * 60 * 1000;
+        SafeOffloadPolicy.RecheckSchedule active = SafeOffloadPolicy.recheckSchedule(
+                SessionPhase.Running.INSTANCE, 3, 0L, max, interval);
+        check(active instanceof SafeOffloadPolicy.RecheckSchedule.After
+                        && ((SafeOffloadPolicy.RecheckSchedule.After) active).getDelayMs() == interval
+                        && ((SafeOffloadPolicy.RecheckSchedule.After) active).getDeadlineMs() == interval * 2,
+                "Running with pending items schedules a bounded JobScheduler window: " + active);
+        check(SafeOffloadPolicy.recheckSchedule(SessionPhase.Running.INSTANCE, 0, 0L, max, interval)
+                        == SafeOffloadPolicy.RecheckSchedule.Stop.INSTANCE,
+                "Zero pending items stops scheduling");
+        check(SafeOffloadPolicy.recheckSchedule(new SessionPhase.Paused("paused"), 3, 0L, max, interval)
+                        == SafeOffloadPolicy.RecheckSchedule.Stop.INSTANCE,
+                "Paused session stops scheduling");
+        check(SafeOffloadPolicy.recheckSchedule(SessionPhase.Cancelled.INSTANCE, 3, 0L, max, interval)
+                        == SafeOffloadPolicy.RecheckSchedule.Stop.INSTANCE,
+                "Cancelled session stops scheduling");
+        check(SafeOffloadPolicy.recheckSchedule(SessionPhase.Running.INSTANCE, 3, max, max, interval)
+                        == SafeOffloadPolicy.RecheckSchedule.Stop.INSTANCE,
+                "Past 24h budget stops scheduling");
+
+        FakeGateway g = new FakeGateway();
+        Entry waiting = saved(4000);
+        waiting.awaitReupload();
+        g.entries.add(waiting);
+        SafeOffloadVerifier v = new SafeOffloadVerifier(g);
+        v.refresh();
+        check(g.scheduled.get() == 1 && g.lastDelayMs == 120_000L && g.lastDeadlineMs == 240_000L,
+                "refresh() schedules a 2m-4m job when uploads are still waiting: " + g.scheduled.get());
+
+        v.stopSchedule();
+        check(g.cancelled.get() == 1, "stopSchedule() cancels the pending job");
+
+        g.verified.add("copy4000");
+        v.refresh();
+        check(waiting.kind() == Kind.TRASHED && g.cancelled.get() == 2,
+                "Once all items settle, refresh() cancels scheduling so no idle wakeups remain");
     }
 }

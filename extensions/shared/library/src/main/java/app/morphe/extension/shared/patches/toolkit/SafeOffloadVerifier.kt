@@ -4,6 +4,7 @@ import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.patches.toolkit.ExportSessionLedger.Entry
 import app.morphe.extension.shared.patches.toolkit.ItemStateMachine.Kind
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /** The trash half of what Safe Offload needs from Photos. */
 internal interface TrashGateway {
@@ -49,6 +50,10 @@ internal interface OffloadGateway : TrashGateway {
 
     /** The queue's saved phase; Safe Offload holds while it is paused or cancelled. */
     fun phase(): SessionPhase
+
+    fun scheduleRecheck(delayMs: Long, deadlineMs: Long) = Unit
+
+    fun cancelRecheck() = Unit
 }
 
 /**
@@ -75,7 +80,7 @@ constructor(
     // Copies still being given their original's state, held until the next pass.
     private val carrying = ArrayList<Entry>()
     private val refreshRunning = AtomicBoolean()
-    private val backgroundRunning = AtomicBoolean()
+    private val recheckStartedAtMs = AtomicLong(0L)
     private val topUpRunning = AtomicBoolean()
     private val topUpAgain = AtomicBoolean()
 
@@ -90,6 +95,12 @@ constructor(
             pendingTrash.clear()
             carrying.clear()
         }
+        stopSchedule()
+    }
+
+    fun stopSchedule() {
+        recheckStartedAtMs.set(0L)
+        gateway.cancelRecheck()
     }
 
     /**
@@ -125,22 +136,26 @@ constructor(
         flush(finalFlush = true)
     }
 
-    /** After a Resume: one pass now, then the background loop until the re-uploads land. */
+    /** After a Resume: one pass now, then schedule background checks until re-uploads land. */
     fun restart() {
         if (!mayRun()) {
+            stopSchedule()
             return
         }
+        recheckStartedAtMs.set(0L)
         tick()
-        startBackground()
+        scheduleNext()
     }
 
     /** The end of a run: wait for the remaining re-uploads, up to a timeout or a stop. */
     fun finish() {
         if (!mayRun()) {
+            stopSchedule()
             return
         }
         confirmWaiting(finalPass = true)
         flush(finalFlush = true)
+        scheduleNext()
     }
 
     /**
@@ -148,7 +163,11 @@ constructor(
      * Photos for the uploads still missing, then checks what has landed.
      */
     fun refresh() {
-        if (!mayRun() || !refreshRunning.compareAndSet(false, true)) {
+        if (!mayRun()) {
+            stopSchedule()
+            return
+        }
+        if (!refreshRunning.compareAndSet(false, true)) {
             return
         }
         try {
@@ -157,7 +176,7 @@ constructor(
             synchronized(lock) { adopt(gateway.entries()) }
             confirmWaiting(finalPass = false)
             flush(finalFlush = true)
-            startBackground()
+            scheduleNext()
         } finally {
             refreshRunning.set(false)
         }
@@ -198,35 +217,32 @@ constructor(
             .forEach(pendingTrash::add)
     }
 
-    private fun startBackground() {
-        if (!backgroundRunning.compareAndSet(false, true)) {
-            return
-        }
-        val thread =
-            Thread(
-                {
-                    try {
-                        recheckForUpToADay()
-                    } finally {
-                        backgroundRunning.set(false)
-                    }
-                },
-                "MorpheVerify",
-            )
-        thread.isDaemon = true
-        thread.start()
-    }
-
-    private fun recheckForUpToADay() {
-        val deadline = System.currentTimeMillis() + BACKGROUND_MAX_MS
-        // A pause or cancel ends the loop; Resume starts it again through refresh().
-        while (System.currentTimeMillis() < deadline && sleep(BACKGROUND_INTERVAL_MS)) {
-            val idle = waitingCount() == 0 && synchronized(lock) { carrying.isEmpty() }
-            if (idle || !mayRun()) {
-                return
+    private fun scheduleNext() {
+        val pending = synchronized(lock) { waiting.size + carrying.size + pendingTrash.size }
+        val now = System.currentTimeMillis()
+        val startedAt =
+            if (pending > 0 && mayRun()) {
+                recheckStartedAtMs.updateAndGet { if (it == 0L) now else it }
+            } else {
+                0L
             }
-            confirmWaiting(finalPass = false)
-            flush(finalFlush = true)
+        val elapsed = if (startedAt == 0L) 0L else maxOf(0L, now - startedAt)
+        when (
+            val plan =
+                SafeOffloadPolicy.recheckSchedule(
+                    gateway.phase(),
+                    pending,
+                    elapsed,
+                    BACKGROUND_MAX_MS,
+                    BACKGROUND_INTERVAL_MS,
+                )
+        ) {
+            SafeOffloadPolicy.RecheckSchedule.Stop -> {
+                recheckStartedAtMs.set(0L)
+                gateway.cancelRecheck()
+            }
+            is SafeOffloadPolicy.RecheckSchedule.After ->
+                gateway.scheduleRecheck(plan.delayMs, plan.deadlineMs)
         }
     }
 
@@ -410,7 +426,7 @@ constructor(
             return
         }
         synchronized(lock) { entries.filterNot(carrying::contains).forEach(carrying::add) }
-        startBackground()
+        scheduleNext()
     }
 
     private fun requeue(entries: List<Entry>) {

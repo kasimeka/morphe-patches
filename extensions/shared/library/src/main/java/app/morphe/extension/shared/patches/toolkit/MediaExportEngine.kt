@@ -206,6 +206,7 @@ internal class MediaExportEngine private constructor(context: Context) {
             }
             fire(EngineState.Event.Pause(reason))
             ledger.phase = SessionPhase.Paused(reason)
+            verifier.stopSchedule()
             ledger.save(true)
         }
         queue.wake()
@@ -244,6 +245,9 @@ internal class MediaExportEngine private constructor(context: Context) {
      * Asks Photos to upload every stamped key not yet trashed, then checks which uploads landed.
      */
     fun verifyPendingUploads() {
+        if (ledger.state == ExportSessionLedger.SessionState.IDLE) {
+            ledger.loadFromDisk()
+        }
         if (safeOffload()) {
             verifier.refresh()
         }

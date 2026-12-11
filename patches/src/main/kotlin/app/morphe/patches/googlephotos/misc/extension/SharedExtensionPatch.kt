@@ -46,22 +46,24 @@ private val diagnosticSharingPatch = resourcePatch {
             provider.setAttribute("android:grantUriPermissions", "true")
             application.appendChild(provider)
 
-            val serviceClass = "app.morphe.extension.shared.patches.toolkit.ExportForegroundService"
-            val existingServices = application.getElementsByTagName("service")
-            var hasExportService = false
-            for (i in 0 until existingServices.length) {
-                val el = existingServices.item(i) as? Element ?: continue
-                if (el.getAttribute("android:name") == serviceClass) {
-                    hasExportService = true
-                    break
+            fun ensureService(serviceClass: String, block: Element.() -> Unit) {
+                val existingServices = application.getElementsByTagName("service")
+                for (i in 0 until existingServices.length) {
+                    val el = existingServices.item(i) as? Element ?: continue
+                    if (el.getAttribute("android:name") == serviceClass) return
                 }
+                val service = doc.createElement("service")
+                service.setAttribute("android:name", serviceClass)
+                service.setAttribute("android:exported", "false")
+                service.block()
+                application.appendChild(service)
             }
-            if (!hasExportService) {
-                val exportService = doc.createElement("service")
-                exportService.setAttribute("android:name", serviceClass)
-                exportService.setAttribute("android:exported", "false")
-                exportService.setAttribute("android:foregroundServiceType", "dataSync")
-                application.appendChild(exportService)
+
+            ensureService("app.morphe.extension.shared.patches.toolkit.ExportForegroundService") {
+                setAttribute("android:foregroundServiceType", "dataSync")
+            }
+            ensureService("app.morphe.extension.shared.patches.toolkit.SafeOffloadJobService") {
+                setAttribute("android:permission", "android.permission.BIND_JOB_SERVICE")
             }
         }
     }

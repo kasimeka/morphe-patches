@@ -54,13 +54,13 @@ This is a version-specific patch tied to `1.0.1.0` (`versionCode = 55`) because 
 
 Package: `com.google.android.apps.photos` · Target: `8.3.0.1032258758`
 
-Modular patch suite (6 selectable patches: 5 enabled by default, 1 opt-in). Morphe Settings is pulled in automatically whenever any patch that uses it is selected.
+Modular patch suite (6 selectable patches: 4 enabled by default, 2 opt-in). Morphe Settings is pulled in automatically whenever any patch that uses it is selected.
 
 | Patch | Default | Options | What it does |
 |---|:---:|---|---|
 | **Unlimited backup** | ON | `default-profile` (`auto`) | Spoofs Pixel XL / Pixel 5 device identity in bytecode for unlimited backup, includes Exynos `MediaFormat` encoder fixes, restores Made for You, and exports Creations & Stories locally to `Pictures/Google Photos` with original EXIF timestamps so they don't burn Drive quota. |
 | **GmsCore support** | ON | `package-name` (`app.morphe.android.apps.photos`) | Non-root MicroG / GmsCore support, Chime/GNP push routing, `photos.app.goo.gl` dynamic link resolution, Play Store update blocking (when keeping the stock package name), high-res account avatar sync, and automatic AI/ML model seeding (Gemini Nano, Magic Eraser, MDD editing models, with toggle & manager in Morphe Settings). Disable only for rooted installs using real Play Services. |
-| **Timeline folder filter** | ON | — | Allowlist or hide specific local folders in the main Photos grid, with WAL cache invalidation on change. Defaults to exact stock Google Photos folder visibility. |
+| **Timeline folder filter** | OFF | — | Allowlist or hide specific local folders in the main Photos grid, with WAL cache invalidation on change. Defaults to exact stock Google Photos folder visibility. |
 | **Storage toolkit** | ON | — | Adds *Free up Google storage* (Safe Offload to `Pictures/GooglePhotos_Export` or copies to device, with `JobScheduler` background queue replenishment and favourite/archive/album toggles), *Find duplicates* (keeps best copy, trashes near-duplicates), and a resumable export queue. |
 | **AMOLED dark theme** | ON | — | Renders dark surfaces in true `#000000` black without touching light mode. |
 | **Custom branding** | OFF | `app-name`, `change-icon` (`true`) | Changes the app label and optionally replaces launcher icons, in-app logos, and pinwheel branding. |

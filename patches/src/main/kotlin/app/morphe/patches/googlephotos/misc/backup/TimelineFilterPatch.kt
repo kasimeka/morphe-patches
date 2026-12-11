@@ -14,7 +14,7 @@ val timelineFilterPatch = bytecodePatch(
     name = "Timeline folder filter",
     description = "Adds per-folder allowlist / blocklist filtering in Morphe Settings to customize " +
         "which local device folders appear in the main Photos timeline.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
     dependsOn(settingsPatch)

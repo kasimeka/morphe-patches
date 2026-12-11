@@ -357,9 +357,10 @@ class BytecodeAndGmsTests {
         assertTrue(creationDownloaderPatch in spoofFeaturesPatch.dependencies)
         assertTrue(aiModelSeederPatch in gmsCoreSupportPatch.dependencies)
 
-        // Every patch defaults to true except opt-in Custom branding
+        // Every patch defaults to true except opt-in Custom branding and Timeline folder filter
         assertFalse(customBrandingPatch.default)
-        patches.filter { it !== customBrandingPatch }.forEach { patch ->
+        assertFalse(timelineFilterPatch.default)
+        patches.filter { it !== customBrandingPatch && it !== timelineFilterPatch }.forEach { patch ->
             assertTrue("Expected ${patch.name} default=true", patch.default)
         }
 

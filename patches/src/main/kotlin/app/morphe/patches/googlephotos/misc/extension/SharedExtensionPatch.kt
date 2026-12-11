@@ -65,6 +65,18 @@ private val diagnosticSharingPatch = resourcePatch {
             ensureService("app.morphe.extension.shared.patches.toolkit.SafeOffloadJobService") {
                 setAttribute("android:permission", "android.permission.BIND_JOB_SERVICE")
             }
+
+            // Switch InternalActivity from Theme.Photos.Deprecated.ActionBar to Theme.Photos
+            // (matching SettingsActivityV2) so it never inflates an empty 56dp ActionBar above
+            // MorpheSettingsScreen's top bar.
+            val activities = application.getElementsByTagName("activity")
+            for (i in 0 until activities.length) {
+                val el = activities.item(i) as? Element ?: continue
+                if (el.getAttribute("android:name") == "com.google.android.apps.photos.settings.InternalActivity") {
+                    el.setAttribute("android:theme", "@style/Theme.Photos")
+                    break
+                }
+            }
         }
     }
 }

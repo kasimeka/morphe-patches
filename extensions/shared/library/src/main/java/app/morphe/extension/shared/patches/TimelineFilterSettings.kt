@@ -40,8 +40,8 @@ internal object TimelineFilterSettings {
 
     private fun read(prefs: SharedPreferences): TimelineConfig =
         storedTimelineConfig(
-            isExcludeMode = prefs.getBoolean(KEY_EXCLUDE_MODE, false),
-            isAutoShowAll = prefs.getBoolean(KEY_AUTO_SHOW_ALL, true),
+            isExcludeMode = prefs.getBoolean(KEY_EXCLUDE_MODE, true),
+            isAutoShowAll = prefs.getBoolean(KEY_AUTO_SHOW_ALL, false),
             shown = prefs.getStringSet(KEY_SHOWN, null)?.toSet(),
             hidden = prefs.getStringSet(KEY_HIDDEN, null)?.toSet(),
             isLegacyCameraHidden = prefs.getBoolean(KEY_LEGACY_HIDE_CAMERA, false),

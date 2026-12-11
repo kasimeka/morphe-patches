@@ -43,11 +43,11 @@ internal data class TimelineConfig(
             }
 
     companion object {
-        /** Used until settings can be read: stock behaviour, Camera shown. */
+        /** Used until settings can be read: exact stock Photos folder visibility. */
         val DEFAULT =
             TimelineConfig(
-                mode = TimelineMode.SHOW_SELECTED,
-                hideBaseline = HideBaseline.ALL_FOLDERS,
+                mode = TimelineMode.HIDE_SELECTED,
+                hideBaseline = HideBaseline.STOCK_DEFAULTS,
                 shownBuckets = setOf(TimelineSqlRewriter.DEFAULT_CAMERA_BUCKET_ID),
                 hiddenBuckets = emptySet(),
             )

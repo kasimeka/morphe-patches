@@ -37,6 +37,8 @@ Unlocks features gated behind the client-side subscription check. Exposes a `pre
 
 Package: `com.emcrey.cibpay` · Target: `1.0.1.0` (versionCode `55`)
 
+> Excluded from release `.mpp` bundles by default. Pass `-PincludeCibPay=true` when building locally to include it.
+
 ### `Bypass security checks`
 
 Lets CIB Pay run on a phone with Developer options or USB debugging turned on, without tripping its DexGuard checks:

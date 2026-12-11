@@ -166,6 +166,11 @@ tasks {
     }
 }
 
+val includeCibPay = providers.gradleProperty("includeCibPay").map(String::toBoolean).getOrElse(false)
+if (includeCibPay) {
+    sourceSets["main"].kotlin.srcDir("src/cibpay/kotlin")
+}
+
 kotlin {
     compilerOptions {
         freeCompilerArgs = listOf("-Xskip-metadata-version-check")

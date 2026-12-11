@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -65,38 +65,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Bypass security checks",
-      "description": "Skips USB debugging and developer mode detection, and no-ops DexGuard isolated RASP services whose checks the system already rejects.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.emcrey.cibpay",
-          "name": "CIB Pay",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#005BAC",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.0.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 55,
-                "ARMEABI_V7A": 55,
-                "X86_64": 55,
-                "X86": 55
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Custom branding",

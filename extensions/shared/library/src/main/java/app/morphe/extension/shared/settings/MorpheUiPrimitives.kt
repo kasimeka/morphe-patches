@@ -150,9 +150,19 @@ object MorpheUiPrimitives {
         val barLeft = topBar?.paddingLeft ?: sidePadPx
         val barRight = topBar?.paddingRight ?: sidePadPx
         val barBottom = maxOf(topBar?.paddingBottom ?: 0, topBasePadPx)
+        val loc = IntArray(2)
+        var lastTop = 0
+        fun applyTop() {
+            root?.getLocationInWindow(loc)
+            val desiredTop = (lastTop - loc[1]).coerceAtLeast(0) + topBasePadPx
+            if (topBar != null && topBar.paddingTop != desiredTop) {
+                topBar.setPadding(barLeft, desiredTop, barRight, barBottom)
+            }
+        }
         root?.setOnApplyWindowInsetsListener { _, insets ->
             val (top, bottom) = barInsets(insets, fallbackStatusPx)
-            topBar?.setPadding(barLeft, top + topBasePadPx, barRight, barBottom)
+            lastTop = top
+            applyTop()
             scrollTarget?.setPadding(
                 sidePadPx,
                 scrollTarget.paddingTop,
@@ -160,6 +170,9 @@ object MorpheUiPrimitives {
                 bottom + bottomBasePadPx,
             )
             insets
+        }
+        root?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (lastTop > 0) applyTop()
         }
     }
 

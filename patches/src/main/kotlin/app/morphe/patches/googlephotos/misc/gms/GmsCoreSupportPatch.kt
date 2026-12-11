@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.googlephotos.misc.engine.aiModelSeederPatch
+import app.morphe.patches.googlephotos.misc.engine.storyFontsPatch
 import app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch
 import app.morphe.patches.googlephotos.misc.gms.Constants.MORPHE_PHOTOS_PACKAGE_NAME
 import app.morphe.patches.googlephotos.misc.gms.Constants.PHOTOS_PACKAGE_NAME
@@ -76,6 +77,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
     dependsOn(
         deviceComplianceCheckPatch,
         aiModelSeederPatch,
+        storyFontsPatch,
     )
 
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)

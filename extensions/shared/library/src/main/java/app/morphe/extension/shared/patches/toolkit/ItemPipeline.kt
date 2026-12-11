@@ -2,6 +2,7 @@ package app.morphe.extension.shared.patches.toolkit
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.requests.MediaExport
@@ -37,12 +38,12 @@ internal class ItemPipeline(
         if (stageFromDevice(entry, stageFile)) {
             return StageResult.Copied
         }
-        val local = account?.let { stageFromLocalMedia(entry, stageFile, it) }
-        return if (local?.getOrNull() == true || download(entry, stageFile)) {
+        val local = stageFromLocalMedia(entry, stageFile, account)
+        return if (local.getOrNull() == true || download(entry, stageFile)) {
             StageResult.Copied
         } else {
             StageResult.Missing(
-                local?.exceptionOrNull()?.let { "Local read failed: ${it.message}" }
+                local.exceptionOrNull()?.let { "Local read failed: ${it.message}" }
             )
         }
     }
@@ -125,18 +126,74 @@ internal class ItemPipeline(
     private fun stageFromLocalMedia(
         entry: ExportSessionLedger.Entry,
         stageFile: File,
-        account: StorageScanner.AccountInfo,
+        account: StorageScanner.AccountInfo?,
     ): Result<Boolean> = runCatching {
-        val path = StorageScanner.resolveLocalFilePath(account, entry.item.dedupKey)
-        val input =
-            when {
-                path == null -> null
-                path.startsWith("content://") ->
-                    context.contentResolver.openInputStream(Uri.parse(path))
-                else -> File(path).takeIf(File::canRead)?.let(::FileInputStream)
+        val candidates = LocalMediaPath.findCandidates(context, account, entry.item, entry.isVideo)
+        for (match in candidates) {
+            if (link.stopRequested) return@runCatching false
+            val size = probeLocalSize(match.location)
+            if (size <= 0L) continue
+            val (w, h) =
+                if (!entry.isVideo) probeImageBounds(match.location) else (0 to 0)
+            if (
+                !ItemPipelinePolicy.isFullQualityLocalCopy(
+                    exactDedupMatch = match.exactDedupMatch,
+                    isVideo = entry.isVideo,
+                    localBytes = size,
+                    remoteBytes = entry.item.sizeBytes,
+                    localWidth = w,
+                    localHeight = h,
+                    remoteWidth = entry.item.width,
+                    remoteHeight = entry.item.height,
+                )
+            ) {
+                continue
             }
-        input != null && copyToStage(input, stageFile, entry)
+            val input = openLocalStream(match.location) ?: continue
+            if (copyToStage(input, stageFile, entry)) {
+                val stagedBytes = stageFile.length()
+                entry.sizeKnown(stagedBytes)
+                Logger.printInfo {
+                    "Staged full-quality local copy (exact=${match.exactDedupMatch}) for " +
+                        "${entry.sanitizedFilename} ($stagedBytes B), skipped download"
+                }
+                return@runCatching true
+            }
+        }
+        false
     }
+
+    private fun openLocalStream(location: String): InputStream? =
+        runCatching {
+                if (location.startsWith("content://")) {
+                    context.contentResolver.openInputStream(Uri.parse(location))
+                } else {
+                    File(location).takeIf(File::canRead)?.let(::FileInputStream)
+                }
+            }
+            .getOrNull()
+
+    private fun probeLocalSize(location: String): Long =
+        runCatching {
+                if (location.startsWith("content://")) {
+                    context.contentResolver.openAssetFileDescriptor(Uri.parse(location), "r")?.use {
+                        it.length
+                    } ?: -1L
+                } else {
+                    File(location).takeIf(File::canRead)?.length() ?: -1L
+                }
+            }
+            .getOrDefault(-1L)
+
+    private fun probeImageBounds(location: String): Pair<Int, Int> =
+        runCatching {
+                openLocalStream(location)?.use { stream ->
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeStream(stream, null, opts)
+                    opts.outWidth to opts.outHeight
+                } ?: (0 to 0)
+            }
+            .getOrDefault(0 to 0)
 
     private fun download(entry: ExportSessionLedger.Entry, stageFile: File): Boolean {
         val remote = entry.item.remoteUrl

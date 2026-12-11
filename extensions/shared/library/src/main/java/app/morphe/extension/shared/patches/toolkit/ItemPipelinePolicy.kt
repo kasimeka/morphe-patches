@@ -45,4 +45,54 @@ internal object ItemPipelinePolicy {
     @JvmStatic
     fun missingSourceMessage(previousError: String?): String =
         previousError?.takeIf { it.isNotEmpty() } ?: "Source media not found or inaccessible"
+
+    /** True when [pathOrUri] points inside our own export folder (never self-copy). */
+    @JvmStatic
+    fun isExportOutputPath(pathOrUri: String?): Boolean =
+        pathOrUri != null && pathOrUri.contains("GooglePhotos_Export", ignoreCase = true)
+
+    /**
+     * Whether a local device copy is at least full quality compared to the remote item so we can
+     * copy it directly and skip downloading (and undo Storage Saver compression when re-uploaded).
+     */
+    @JvmStatic
+    @Suppress("LongParameterList")
+    fun isFullQualityLocalCopy(
+        exactDedupMatch: Boolean,
+        isVideo: Boolean,
+        localBytes: Long,
+        remoteBytes: Long,
+        localWidth: Int,
+        localHeight: Int,
+        remoteWidth: Int,
+        remoteHeight: Int,
+    ): Boolean {
+        if (localBytes <= 0L) return false
+        val hasRemoteDims = !isVideo && remoteWidth > 0 && remoteHeight > 0
+        val dimsAtLeastRemote =
+            if (!hasRemoteDims) {
+                true
+            } else if (localWidth <= 0 || localHeight <= 0) {
+                false
+            } else {
+                // Compare sorted (short, long) sides so EXIF 90° rotation doesn't reject originals.
+                val localShort = minOf(localWidth, localHeight)
+                val localLong = maxOf(localWidth, localHeight)
+                val remoteShort = minOf(remoteWidth, remoteHeight)
+                val remoteLong = maxOf(remoteWidth, remoteHeight)
+                localShort >= remoteShort && localLong >= remoteLong
+            }
+
+        return if (exactDedupMatch) {
+            when {
+                remoteBytes <= 0L || localBytes >= remoteBytes -> true
+                hasRemoteDims -> dimsAtLeastRemote && copyIsComplete(localBytes, remoteBytes)
+                else -> copyIsComplete(localBytes, remoteBytes)
+            }
+        } else {
+            // Filename + timestamp match (e.g. Storage Saver cloud copy vs full-res local original):
+            // require local file to be at least as large and at least as high resolution.
+            (remoteBytes <= 0L || localBytes >= remoteBytes) && dimsAtLeastRemote
+        }
+    }
 }

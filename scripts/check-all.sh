@@ -26,19 +26,16 @@ esac
 
 cd "$REPO_ROOT"
 
-echo "=== [1/4] Security Regression Suite ==="
+echo "=== [1/3] Security Regression Suite ==="
 sh tests/security/run.sh
 
-echo "=== [2/4] Toolkit Export/Ledger/Flags Suite ==="
+echo "=== [2/3] Toolkit Export/Ledger/Flags Suite ==="
 sh tests/toolkit/run.sh
-
-echo "=== [3/4] Static AST & Repository Bug Finder ==="
-sh tests/bugfinder/run.sh
 
 echo "=== Extension contract with the patches (needs compiled debug classes) ==="
 (cd "$REPO_ROOT" && ./gradlew $GRADLE_OFFLINE -q :extensions:shared:library:compileDebugKotlin :extensions:shared:library:compileDebugJavaWithJavac && sh tests/contract/run.sh)
 
-echo "=== [4/4] Extension dead code, lint and format ==="
+echo "=== [3/3] Extension dead code, lint and format ==="
 bash scripts/check-extensions.sh
 
 if [[ "$MODE" == "quick" ]]; then

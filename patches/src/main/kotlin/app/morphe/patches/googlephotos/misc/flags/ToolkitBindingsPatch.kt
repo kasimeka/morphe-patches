@@ -397,57 +397,110 @@ val toolkitBindingsPatch = bytecodePatch(
         }
 
         // 12. Manual backup scheduler (Safe Offload re-upload & cancel)
-        val priorityDesc = allClasses.values.firstOrNull { cd ->
+        val manualBackupEnums = allClasses.values.filter { cd ->
             cd.superclass == "Ljava/lang/Enum;" &&
                 cd.methods.any { m -> m.name == "<clinit>" && m.stringConstants().any { it == "MANUAL_BACKUP" } }
-        }?.type.orEmpty()
-        val cancellationDesc = allClasses.values.firstOrNull { cd ->
+        }.map { it.type }.toSet()
+        val cancelEnums = allClasses.values.filter { cd ->
             cd.superclass == "Ljava/lang/Enum;" &&
                 cd.methods.any { m -> m.name == "<clinit>" && m.stringConstants().any { it == "CANCELLED_BY_USER" } }
-        }?.type.orEmpty()
-        val optionsDesc = if (priorityDesc.isNotEmpty()) {
-            allClasses.values.firstOrNull { cd ->
-                cd.methods.any { m ->
-                    m.name == "<init>" &&
-                        m.parameterTypes.map { it.toString() } ==
-                            listOf(priorityDesc, "Z", "Z", "I", "Z", "Z", "I")
-                }
-            }?.type.orEmpty()
-        } else {
-            ""
+        }.map { it.type }.toSet()
+
+        var priorityDesc = ""
+        var optionsDesc = ""
+        for (cd in allClasses.values) {
+            val ctor = cd.methods.firstOrNull { m ->
+                m.name == "<init>" &&
+                    m.parameterTypes.size == 7 &&
+                    m.parameterTypes[0].toString() in manualBackupEnums &&
+                    m.parameterTypes.drop(1).map { it.toString() } == listOf("Z", "Z", "I", "Z", "Z", "I")
+            } ?: continue
+            priorityDesc = ctor.parameterTypes[0].toString()
+            optionsDesc = cd.type
+            break
         }
+
+        var cancellationDesc = ""
         var schedulerDesc = ""
         var startMethod = ""
         var cancelMethod = ""
-        if (optionsDesc.isNotEmpty() && cancellationDesc.isNotEmpty()) {
+        if (optionsDesc.isNotEmpty() && cancelEnums.isNotEmpty()) {
             for (cd in allClasses.values) {
                 val start = cd.methods.firstOrNull { m ->
                     m.parameterTypes.map { it.toString() } ==
                         listOf("I", "Ljava/util/Collection;", optionsDesc)
                 } ?: continue
                 val cancel = cd.methods.firstOrNull { m ->
-                    m.parameterTypes.map { it.toString() } ==
-                        listOf("I", "Ljava/util/Collection;", "Z", cancellationDesc)
+                    m.parameterTypes.size == 4 &&
+                        m.parameterTypes[0].toString() == "I" &&
+                        m.parameterTypes[1].toString() == "Ljava/util/Collection;" &&
+                        m.parameterTypes[2].toString() == "Z" &&
+                        m.parameterTypes[3].toString() in cancelEnums
                 } ?: continue
                 schedulerDesc = cd.type
                 startMethod = start.name
                 cancelMethod = cancel.name
+                cancellationDesc = cancel.parameterTypes[3].toString()
                 break
             }
         }
+
         var dedupKeyDesc = ""
         var dedupKeyFactory = ""
-        val dedupKeyIface = "Lcom/google/android/apps/photos/identifier/DedupKey;"
-        for (cd in allClasses.values) {
-            if (cd.type != dedupKeyIface && !cd.interfaces.contains(dedupKeyIface)) continue
-            val factory = cd.methods.firstOrNull { m ->
-                Modifier.isStatic(m.accessFlags) &&
-                    m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
-                    (m.returnType == cd.type || m.returnType == dedupKeyIface)
-            } ?: continue
-            dedupKeyDesc = cd.type
-            dedupKeyFactory = factory.name
-            break
+        if (schedulerDesc.isNotEmpty() && startMethod.isNotEmpty()) {
+            // Find the element type passed to scheduler.startMethod(I, Collection, options):
+            // 1) Any caller of scheduler.startMethod that invokes a static (String) -> T factory, or
+            // 2) Any implementation of scheduler.startMethod that casts elements to T where T has a
+            //    static (String) -> T factory.
+            fun findStringFactory(typeDesc: String): String? {
+                val cand = allClasses[typeDesc] ?: return null
+                return cand.methods.firstOrNull { m ->
+                    Modifier.isStatic(m.accessFlags) &&
+                        m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
+                        m.returnType == cand.type
+                }?.name
+            }
+
+            outerDedup@ for (cd in allClasses.values) {
+                for (m in cd.methods) {
+                    val refs = m.methodRefs()
+                    val callsStart = refs.any {
+                        it.definingClass == schedulerDesc && it.name == startMethod
+                    }
+                    if (!callsStart) continue
+                    for (ref in refs) {
+                        if (ref.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
+                            ref.returnType == ref.definingClass &&
+                            !ref.definingClass.startsWith("Ljava/") &&
+                            !ref.definingClass.startsWith("Landroid/") &&
+                            findStringFactory(ref.definingClass) == ref.name
+                        ) {
+                            dedupKeyDesc = ref.definingClass
+                            dedupKeyFactory = ref.name
+                            break@outerDedup
+                        }
+                    }
+                }
+            }
+
+            if (dedupKeyDesc.isEmpty()) {
+                outerImpl@ for (cd in allClasses.values) {
+                    if (cd.type != schedulerDesc && !cd.interfaces.contains(schedulerDesc)) continue
+                    for (m in cd.methods) {
+                        val impl = m.implementation ?: continue
+                        for (inst in impl.instructions) {
+                            val ref = (inst as? ReferenceInstruction)?.reference
+                            val typeDesc = (ref as? com.android.tools.smali.dexlib2.iface.reference.TypeReference)?.type
+                                ?: continue
+                            if (typeDesc.startsWith("Ljava/") || typeDesc.startsWith("Landroid/")) continue
+                            val factory = findStringFactory(typeDesc) ?: continue
+                            dedupKeyDesc = typeDesc
+                            dedupKeyFactory = factory
+                            break@outerImpl
+                        }
+                    }
+                }
+            }
         }
         bind("getManualBackupSchedulerClass", descriptorToClassName(schedulerDesc))
         bind("getManualBackupStartMethod", startMethod)

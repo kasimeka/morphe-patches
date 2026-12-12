@@ -47,6 +47,7 @@ Notes: Real Pixel 8/9 Pro users need to switch *Backup Storage Profile* to **Ori
 
 ### CIB Pay (`com.emcrey.cibpay` · `1.0.1.0` / `55`) — local build only
 Excluded from release bundles by default; build with `-PincludeCibPay=true` to include **Bypass security checks** (skips USB debugging / developer mode checks and no-ops DexGuard isolated RASP services).
+Still doesn't get past server-side build integrity attestation, to run CIB/NBE/Visa Pay alongside ADBd use [kirizuku](github.com/kasimeka/kirizuku)'s Loopback start method instead, or any other start method with Hiding enabled.
 
 ## Building
 

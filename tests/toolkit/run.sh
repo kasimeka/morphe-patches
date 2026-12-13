@@ -74,6 +74,7 @@ kotlinc -nowarn -jvm-target 17 -d "$test_classes" \
   "$src_dir/patches/toolkit/ItemPipeline.kt" \
   "$src_dir/patches/toolkit/LocalMediaPath.kt" \
   "$src_dir/patches/toolkit/MediaDateStamper.kt" \
+  "$src_dir/patches/toolkit/PhotosDb.kt" \
   "$src_dir/patches/toolkit/FolderOffload.kt" \
   "$src_dir/patches/toolkit/FailurePolicy.kt" \
   "$src_dir/patches/toolkit/RunPlan.kt" \

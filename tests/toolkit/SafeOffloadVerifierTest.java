@@ -313,7 +313,7 @@ public final class SafeOffloadVerifierTest {
         for (int i = 0; i < 300; i++) w.states.put("copy" + (600 + i), UploadState.REQUESTED);
         w.started.clear();
         wv.refresh();
-        check(w.started.isEmpty() && w.withdrawn.size() == 100,
+        check(w.started.isEmpty() && w.withdrawn.size() == 300 - SafeOffloadVerifier.UPLOAD_WINDOW,
                 "Requests above the window are withdrawn: " + w.withdrawn.size());
 
         FakeGateway c = new FakeGateway();

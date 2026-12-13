@@ -34,6 +34,10 @@ public class Context {
         this.assetManager = new AssetManager(assetsDir);
     }
 
+    public File getDatabasePath(String name) {
+        return new File(filesDir, name);
+    }
+
     public Context getApplicationContext() { return this; }
     public File getFilesDir() { return filesDir; }
     public File getCacheDir() { return cacheDir; }

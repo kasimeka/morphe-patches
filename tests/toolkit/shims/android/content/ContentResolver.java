@@ -1,5 +1,7 @@
 package android.content;
 
+import android.content.res.AssetFileDescriptor;
+import android.database.Cursor;
 import android.net.Uri;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -122,5 +124,15 @@ public class ContentResolver {
         if (uri == null) return null;
         byte[] data = mockReadableUris.get(uri.toString());
         return data != null ? new ByteArrayInputStream(data) : null;
+    }
+
+    public AssetFileDescriptor openAssetFileDescriptor(Uri uri, String mode) {
+        if (uri == null) return null;
+        byte[] data = mockReadableUris.get(uri.toString());
+        return data != null ? new AssetFileDescriptor(data.length) : null;
+    }
+
+    public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        return null;
     }
 }

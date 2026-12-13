@@ -1,4 +1,5 @@
 import app.morphe.extension.shared.patches.toolkit.ItemPipelinePolicy;
+import app.morphe.extension.shared.patches.toolkit.MediaDate;
 
 public final class ItemPipelinePolicyTest {
     private static int checks;
@@ -38,6 +39,21 @@ public final class ItemPipelinePolicyTest {
                 "Full-quality local video accepted over compressed cloud copy");
         check(!ItemPipelinePolicy.isFullQualityLocalCopy(true, false, 0L, 100L, 0, 0, 0, 0),
                 "Empty local file is always rejected");
+
+        long now = 1_797_000_000_000L;
+        long taken = 1_600_000_000_000L;
+        long mtime = 1_700_000_000_000L;
+        long upload = 1_710_000_000_000L;
+        check(ItemPipelinePolicy.pickDate(taken, mtime, upload, now).equals(new MediaDate.Taken(taken)),
+                "Taken date wins over mtime and upload");
+        check(ItemPipelinePolicy.pickDate(0L, mtime, upload, now).equals(new MediaDate.FromModified(mtime)),
+                "Plausible local mtime wins when capture timestamp is missing");
+        check(ItemPipelinePolicy.pickDate(0L, 1_000L, upload, now).equals(new MediaDate.FromUpload(upload)),
+                "Implausible pre-1990 mtime falls back to upload date");
+        check(ItemPipelinePolicy.pickDate(0L, now + 200_000_000L, upload, now).equals(new MediaDate.FromUpload(upload)),
+                "Future mtime falls back to upload date");
+        check(ItemPipelinePolicy.pickDate(0L, 0L, 0L, now) == MediaDate.Unknown.INSTANCE,
+                "All missing returns MediaDate.Unknown");
         System.out.println("Passed " + checks + " item pipeline policy checks.");
     }
 }

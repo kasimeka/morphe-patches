@@ -4,6 +4,7 @@ import android.net.Uri;
 
 public final class MediaStore {
     public interface MediaColumns {
+        String _ID = "_id";
         String DISPLAY_NAME = "_display_name";
         String MIME_TYPE = "mime_type";
         String RELATIVE_PATH = "relative_path";

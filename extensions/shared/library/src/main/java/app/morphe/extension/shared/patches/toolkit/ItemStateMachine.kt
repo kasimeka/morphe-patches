@@ -208,6 +208,9 @@ internal object ItemStateMachine {
         /** The settle time passed without Photos showing the original trashed. */
         data object TrashUnconfirmed : Event
 
+        /** The exported copy was moved back into the original item's local folder. */
+        data class CopyMoved(val file: CopyFile.At) : Event
+
         data class Remark(val text: String) : Event
     }
 
@@ -249,6 +252,7 @@ internal object ItemStateMachine {
             is Event.TrashAccepted -> trashAccepted(state, event)
             Event.TrashRejected -> trashRejected(state, event)
             Event.TrashUnconfirmed -> trashUnconfirmed(state, event)
+            is Event.CopyMoved -> copyMoved(state, event)
             is Event.Remark -> remark(state, event)
         }
 
@@ -706,6 +710,28 @@ internal object ItemStateMachine {
             is State.BothGone,
             is State.NotCarried -> illegal(state, event)
         }
+
+    private fun copyMoved(state: State, event: Event.CopyMoved): State {
+        val moved = { reupload: Reupload ->
+            reupload.copy(export = reupload.export.copy(file = event.file))
+        }
+        return when (state) {
+            is State.Confirmed -> State.Confirmed(moved(state.reupload))
+            is State.Cleared -> state.copy(reupload = moved(state.reupload))
+            is State.Trashing -> state.copy(reupload = moved(state.reupload))
+            is State.Pending,
+            is State.Downloading,
+            is State.Failed,
+            is State.Saved,
+            is State.AwaitingUpload,
+            is State.CarryingOver,
+            is State.OriginalTrashed,
+            is State.OriginalGone,
+            is State.CopyDeleted,
+            is State.BothGone,
+            is State.NotCarried -> illegal(state, event)
+        }
+    }
 
     private fun remark(state: State, event: Event.Remark): State {
         val note = { export: Export -> export.copy(note = event.text) }

@@ -47,6 +47,7 @@ internal class ExportSessionLedger(context: Context) {
         @JvmField val item: StorageScanner.MediaItem,
         @JvmField val itemKey: String,
         initial: State,
+        originalLocalDir: String? = null,
     ) {
         @JvmField val sanitizedFilename: String
         @JvmField val resolvedMime: String
@@ -55,6 +56,10 @@ internal class ExportSessionLedger(context: Context) {
         @JvmField val stageFilename: String
 
         @Volatile private var state: State = initial
+
+        /** The local folder this item lived in before export, or null if it was cloud-only. */
+        @Volatile var originalLocalDir: String? = originalLocalDir
+            private set
 
         init {
             var rawName = item.filename.trim()
@@ -218,6 +223,17 @@ internal class ExportSessionLedger(context: Context) {
         fun trashRejected() = move(Event.TrashRejected)
 
         fun trashUnconfirmed() = move(Event.TrashUnconfirmed)
+
+        /** Records where a local copy of this item lived before export. */
+        fun recordOriginalLocalDir(dir: String?) {
+            val cleaned = dir?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return
+            if (!ItemPipelinePolicy.isExportOutputPath("$cleaned/")) {
+                originalLocalDir = cleaned
+            }
+        }
+
+        /** Updates the tracked copy path after moving it back to its original local folder. */
+        fun copyMoved(file: File) = move(Event.CopyMoved(CopyFile.At(file.path)))
 
         /** A remark on an exported item, such as a re-upload that did not start. */
         fun remark(text: String) = move(Event.Remark(text))

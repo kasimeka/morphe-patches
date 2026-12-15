@@ -3,6 +3,7 @@ package app.morphe.extension.shared.patches.toolkit
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.patches.toolkit.ExportSessionLedger.Entry
 import app.morphe.extension.shared.patches.toolkit.ItemStateMachine.Kind
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -43,6 +44,12 @@ internal interface OffloadGateway : TrashGateway {
 
     /** Makes Photos re-read files that were rewritten in place. */
     fun rescanFolder()
+
+    /**
+     * Moves [entry]'s exported copy back to its original local folder if it existed locally before
+     * export; returns the new file when moved, or null to keep it in the export directory.
+     */
+    fun restoreToLocalFolder(entry: Entry): File? = null
 
     fun ledgerChanged()
 
@@ -376,6 +383,7 @@ constructor(
                     seen.isNotEmpty()
                 }
                 mayRun() -> {
+                    restoreToLocalFolders(cleared)
                     sent(cleared, gateway.trash(cleared.map { it.item }))
                 }
                 else -> {
@@ -386,6 +394,12 @@ constructor(
         gateway.ledgerChanged()
         topUpUploads()
         return committed
+    }
+
+    private fun restoreToLocalFolders(cleared: List<Entry>) {
+        for (entry in cleared) {
+            gateway.restoreToLocalFolder(entry)?.let(entry::copyMoved)
+        }
     }
 
     private fun sent(cleared: List<Entry>, accepted: Map<String, OriginalRow>): Boolean {

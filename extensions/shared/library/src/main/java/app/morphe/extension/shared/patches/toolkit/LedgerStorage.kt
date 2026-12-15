@@ -32,6 +32,7 @@ internal object LedgerStorage {
     // Newer than the fields above; older builds ignore it.
     private const val OUTCOME = "outcome"
     private const val COPY_PATH = "copyPath"
+    private const val ORIGINAL_LOCAL_DIR = "originalLocalDir"
     private const val TRASHED_KEY = "trashedKey"
     private const val CARRY_FAVOURITE = "carryFavourite"
     private const val CARRY_ARCHIVED = "carryArchived"
@@ -183,7 +184,13 @@ internal object LedgerStorage {
                         ?: OriginalRow.ByDedupKey,
             )
         val state = TargetPersistence.restore(saved, item.dedupKey)
-        return Entry(item, o.optString("itemKey", ExportSessionLedger.buildItemKey(item)), state)
+        val originalLocalDir = o.optString(ORIGINAL_LOCAL_DIR, "").ifEmpty { null }
+        return Entry(
+            item,
+            o.optString("itemKey", ExportSessionLedger.buildItemKey(item)),
+            state,
+            originalLocalDir,
+        )
     }
 
     fun entryToJson(e: Entry): JSONObject {
@@ -215,6 +222,7 @@ internal object LedgerStorage {
             is CopyFile.At -> o.put(COPY_PATH, file.path)
             CopyFile.Unrecorded -> Unit
         }
+        e.originalLocalDir?.let { o.put(ORIGINAL_LOCAL_DIR, it) }
         when (val row = saved.row) {
             is OriginalRow.Server -> o.put(TRASHED_KEY, row.key)
             OriginalRow.ByDedupKey -> Unit

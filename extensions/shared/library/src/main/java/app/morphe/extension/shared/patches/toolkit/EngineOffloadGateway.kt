@@ -38,6 +38,14 @@ internal class EngineOffloadGateway(
         BackupFolderEnforcer.rescanFolder(context, BackupFolderEnforcer.exportFolder())
     }
 
+    override fun restoreToLocalFolder(entry: Entry): File? =
+        LocalFolderRestore.moveIfNeeded(
+            context,
+            entry.target().file,
+            entry.originalLocalDir,
+            entry.isVideo,
+        )
+
     // Reflection into Photos' own classes can fail in any way, and a failed batch is simply
     // retried.
     @Suppress("TooGenericExceptionCaught")

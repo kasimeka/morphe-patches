@@ -42,7 +42,11 @@ internal class ItemPipeline(
         var localMtime = 0L
         val copied =
             if (stageFromDevice(entry, stageFile)) {
-                localMtime = ItemPipelinePolicy.localPath(entry.item.remoteUrl)?.let(::File)?.lastModified() ?: 0L
+                val devicePath = ItemPipelinePolicy.localPath(entry.item.remoteUrl)
+                devicePath?.let {
+                    entry.recordOriginalLocalDir(LocalFolderRestore.resolveOriginalDir(context, it))
+                }
+                localMtime = devicePath?.let(::File)?.lastModified() ?: 0L
                 true
             } else {
                 val local = stageFromLocalMedia(entry, stageFile, account)
@@ -173,6 +177,12 @@ internal class ItemPipeline(
             if (link.stopRequested) return@runCatching 0L
             val size = probeLocalSize(match.location)
             if (size <= 0L) continue
+            // Record the first existing local folder even if we fall back to downloading full quality.
+            if (entry.originalLocalDir == null) {
+                entry.recordOriginalLocalDir(
+                    LocalFolderRestore.resolveOriginalDir(context, match.location)
+                )
+            }
             val (w, h) =
                 if (!entry.isVideo) probeImageBounds(match.location) else (0 to 0)
             if (

@@ -23,6 +23,12 @@ internal interface TrashGateway {
 
     /** Asks Photos to give [target]'s copy what it lacks of the original: [missing]. */
     fun carryOver(target: OffloadTarget, missing: LibraryState)
+
+    /**
+     * Moves [entry]'s exported copy back to its original local folder if it existed locally before
+     * export; returns the new file when moved, or null to keep it in the export directory.
+     */
+    fun restoreToLocalFolder(entry: Entry): File? = null
 }
 
 /**
@@ -44,12 +50,6 @@ internal interface OffloadGateway : TrashGateway {
 
     /** Makes Photos re-read files that were rewritten in place. */
     fun rescanFolder()
-
-    /**
-     * Moves [entry]'s exported copy back to its original local folder if it existed locally before
-     * export; returns the new file when moved, or null to keep it in the export directory.
-     */
-    fun restoreToLocalFolder(entry: Entry): File? = null
 
     fun ledgerChanged()
 

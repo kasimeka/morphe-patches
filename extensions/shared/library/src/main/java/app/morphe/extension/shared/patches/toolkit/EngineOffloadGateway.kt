@@ -42,7 +42,7 @@ internal class EngineOffloadGateway(
         LocalFolderRestore.moveIfNeeded(
             context,
             entry.target().file,
-            entry.originalLocalDir,
+            entry.origin,
             entry.isVideo,
         )
 
@@ -67,7 +67,7 @@ internal class EngineOffloadGateway(
 
     // A target whose original cannot be checked is left out, as if the database were unreadable.
     override fun observe(
-        targets: Collection<OffloadTarget>
+        targets: Collection<OffloadTarget>,
     ): Map<OffloadTarget, TargetObservation> {
         val carried = OffloadPrefs(context).carried()
         return ledger.account

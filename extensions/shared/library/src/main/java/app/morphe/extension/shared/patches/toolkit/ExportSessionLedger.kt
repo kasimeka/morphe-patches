@@ -47,7 +47,6 @@ internal class ExportSessionLedger(context: Context) {
         @JvmField val item: StorageScanner.MediaItem,
         @JvmField val itemKey: String,
         initial: State,
-        originalLocalDir: String? = null,
     ) {
         @JvmField val sanitizedFilename: String
         @JvmField val resolvedMime: String
@@ -56,10 +55,6 @@ internal class ExportSessionLedger(context: Context) {
         @JvmField val stageFilename: String
 
         @Volatile private var state: State = initial
-
-        /** The local folder this item lived in before export, or null if it was cloud-only. */
-        @Volatile var originalLocalDir: String? = originalLocalDir
-            private set
 
         init {
             var rawName = item.filename.trim()
@@ -122,6 +117,10 @@ internal class ExportSessionLedger(context: Context) {
         /** What was published, once the item is exported. */
         val copy: PublishedCopy?
             get() = ItemStateMachine.exportOf(state)?.copy
+
+        /** Where a local copy lived before export, or [LocalOrigin.CloudOnly]. */
+        val origin: LocalOrigin
+            get() = ItemStateMachine.exportOf(state)?.origin ?: LocalOrigin.CloudOnly
 
         /** What the copy still lacks of the original, while it is carried over or gave up. */
         val missing: LibraryState
@@ -200,8 +199,13 @@ internal class ExportSessionLedger(context: Context) {
         fun retryFailed() = move(Event.RetryFailed)
 
         /** The item's copy is saved as [file]. */
-        fun published(published: PublishedCopy, committedBytes: Long, file: File) =
-            move(Event.Downloaded(published, CopyFile.At(file.path), committedBytes))
+        @JvmOverloads
+        fun published(
+            published: PublishedCopy,
+            committedBytes: Long,
+            file: File,
+            origin: LocalOrigin = LocalOrigin.CloudOnly,
+        ) = move(Event.Downloaded(published, CopyFile.At(file.path), committedBytes, origin))
 
         fun awaitReupload() =
             move(Event.AwaitReupload(checkNotNull(reuploadKey()) { "No re-upload key: $itemKey" }))
@@ -223,14 +227,6 @@ internal class ExportSessionLedger(context: Context) {
         fun trashRejected() = move(Event.TrashRejected)
 
         fun trashUnconfirmed() = move(Event.TrashUnconfirmed)
-
-        /** Records where a local copy of this item lived before export. */
-        fun recordOriginalLocalDir(dir: String?) {
-            val cleaned = dir?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return
-            if (!ItemPipelinePolicy.isExportOutputPath("$cleaned/")) {
-                originalLocalDir = cleaned
-            }
-        }
 
         /** Updates the tracked copy path after moving it back to its original local folder. */
         fun copyMoved(file: File) = move(Event.CopyMoved(CopyFile.At(file.path)))

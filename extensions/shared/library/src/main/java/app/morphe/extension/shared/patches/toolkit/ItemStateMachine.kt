@@ -88,6 +88,7 @@ internal data class Export(
     val file: CopyFile,
     val progress: Progress,
     val note: String?,
+    val origin: LocalOrigin = LocalOrigin.CloudOnly,
 )
 
 /** An export whose copy re-uploads under its own dedup [key]. */
@@ -177,7 +178,12 @@ internal object ItemStateMachine {
 
         data class SizeKnown(val bytes: Long) : Event
 
-        data class Downloaded(val copy: PublishedCopy, val file: CopyFile, val bytes: Long) : Event
+        data class Downloaded(
+            val copy: PublishedCopy,
+            val file: CopyFile,
+            val bytes: Long,
+            val origin: LocalOrigin = LocalOrigin.CloudOnly,
+        ) : Event
 
         data class Fail(val reason: String) : Event
 
@@ -436,7 +442,9 @@ internal object ItemStateMachine {
 
     private fun saved(progress: Progress, event: Event.Downloaded): State {
         val expected = progress.expected ?: event.bytes.takeIf { it > 0L }
-        return State.Saved(Export(event.copy, event.file, Progress(event.bytes, expected), null))
+        return State.Saved(
+            Export(event.copy, event.file, Progress(event.bytes, expected), null, event.origin),
+        )
     }
 
     private fun fail(state: State, event: Event.Fail): State =

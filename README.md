@@ -35,10 +35,10 @@ Still doesn't get past server-side build integrity attestation, to run CIB/NBE/V
 
 ## Building
 
-Requires JDK 21 and Android SDK `37.1` / build-tools `36.0.0` (also pinned in `flake.nix`):
+A Nix dev shell pins the toolchain (JDK 21, Gradle 9, Android SDK `37.1` / build-tools `36.0.0`):
 
 ```sh
-./gradlew :patches:test :patches:buildAndroid generatePatchesList
+nix develop -c gradle :patches:test :patches:buildAndroid generatePatchesList
 ```
 
 ## Credits & License

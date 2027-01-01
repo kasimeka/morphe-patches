@@ -1,3 +1,13 @@
+## [1.4.0-dev.1](https://github.com/kasimeka/morphe-patches/compare/v1.3.5...v1.4.0-dev.1) (2027-01-01)
+
+### App Support
+
+* **Busuu:** Support `32.53.1(1841740)`, with both tiers of `Enable Premium`
+
+### Bug Fixes
+
+* **Busuu:** `Enable Premium` also covers a check of the signed-in user that it missed before
+
 ## [1.3.5](https://github.com/kasimeka/morphe-patches/compare/v1.3.4...v1.3.5) (2027-01-01)
 
 ### Bug Fixes

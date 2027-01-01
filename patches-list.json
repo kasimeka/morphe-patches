@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.5",
+  "version": "1.4.0-dev.1",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -91,7 +91,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Enables app features locked behind the subscription paywall. The Premium Plus tier needs the exact recommended Busuu version and is more prone to failure.",
+      "description": "Enables app features locked behind the subscription paywall. The Premium Plus tier is more prone to failure.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -104,6 +104,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.53.1(1841740)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.44.1(1717099)",
               "versionCodes": null,
@@ -118,7 +125,7 @@
         {
           "key": "premiumTier",
           "title": "Tier",
-          "description": "Choose which subscription tier to report to the app. Premium Plus needs the exact recommended Busuu version and is more prone to failure.",
+          "description": "Choose which subscription tier to report to the app. Premium Plus is more prone to failure.",
           "required": true,
           "type": "kotlin.String",
           "default": "PREMIUM",

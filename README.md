@@ -12,8 +12,8 @@ Tap [this link](https://morphe.software/add-source?github=kasimeka/morphe-patche
 
 ## Patches
 
-### Busuu (`com.busuu.android.enc` · `32.44.1(1717099)`)
-- **Enable Premium** (`ON`, option `premiumTier`: `PREMIUM` | `PREMIUM_PLUS`): unlocks client-side subscription gates. `PREMIUM` usually survives minor updates; `PREMIUM_PLUS` requires exact `32.44.1(1717099)`.
+### Busuu (`com.busuu.android.enc` · `32.53.1(1841740)`, `32.44.1(1717099)`)
+- **Enable Premium** (`ON`, option `premiumTier`: `PREMIUM` | `PREMIUM_PLUS`): unlocks client-side subscription gates. `PREMIUM` usually survives minor updates; `PREMIUM_PLUS` changes more of the app and is more likely to need one of these versions.
 
 ### Google Photos (`com.google.android.apps.photos` · `8.3.0.1032258758`)
 Morphe Settings is pulled in automatically whenever a patch needs it.

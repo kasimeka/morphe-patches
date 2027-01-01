@@ -21,28 +21,13 @@ object GetTierFingerprint : Fingerprint(
     name = "getTier",
 )
 
-// PremiumUser
-object PremiumUserCtorFingerprint : Fingerprint(
-    strings = listOf("legacyId", "name", "avatar", "accessTier"),
-)
-
-object GetHasActiveSubscriptionFingerprint : Fingerprint(
+// The signed-in user. The database's user has getHasActiveSubscription too, but not isPremium.
+object PremiumUserHasSubscriptionFingerprint : Fingerprint(
     name = "getHasActiveSubscription",
+    custom = { _, classDef -> classDef.methods.any { it.name == "isPremium" } },
 )
 
-// ho3.h(): maps a lesson to its state (nkj). Locked is nkj.c; nkj.f is unlocked.
-object LessonStateFingerprint : Fingerprint(
-    strings = listOf("learntLanguage", "courseProgress"),
-    returnType = "Lnkj;",
-)
-
-// ho3.k(): course banner state (ihj). Available shows the "free lessons" banner; ihj.b hides it.
-object CourseBannerStateFingerprint : Fingerprint(
-    parameters = listOf("L", "Z", "I", "I"),
-    returnType = "Lihj;",
-)
-
-// da0.isPremiumAccount(): reads the local access_data flag that gates locked lessons.
+// Reads the local access_data flag that gates locked lessons.
 object IsPremiumAccountFingerprint : Fingerprint(
     classFingerprint = Fingerprint(
         strings = listOf("access_data"),
